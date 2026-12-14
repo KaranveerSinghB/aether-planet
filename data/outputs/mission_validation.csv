@@ -1,0 +1,8 @@
+case,mission,xuv,p_sw_nPa,obs_kg_s,pred_kg_s,rel_err_pct
+Mars Quiet Solar Min,NASA MAVEN (2015-2019),0.4,0.8,0.14,0.0903,35.51
+Mars Nominal Orbit,NASA MAVEN / ISRO MOM,0.55,1.5,0.28,0.1667,40.48
+Mars Perihelion Dust,NASA MAVEN + ESA TGO,0.85,2.2,0.62,0.2923,52.86
+Mars Moderate ICME,NASA MAVEN (2017 Storm),1.4,5.5,1.85,0.7339,60.33
+Mars Extreme CME,NASA MAVEN (2024 X-Flare),2.6,12.0,4.9,1.8699,61.84
+Venus Induced Mag.,Venus Express / ISRO VOM Baseline,1.91,3.0,0.48,0.2071,56.86
+Barnard Exo-Mars,2026 3D MHD M-Dwarf Benchmark,28.0,45.0,42.5,24.5159,42.32

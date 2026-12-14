@@ -1,0 +1,176 @@
+{
+  "plasma": {
+    "backend": "Vectorized NumPy (Zero-Compiler Fallback)",
+    "boris_drift": 1.9786152914111703e-15,
+    "rk4_drift": 9.150829708943039e-09,
+    "scenarios": [
+      {
+        "topology": "Crustal Mars",
+        "shielding_pct": 80.58959306291497,
+        "polar_cusp_pct": 4.819277108433735,
+        "standoff_rp": 1.584991412170266
+      },
+      {
+        "topology": "L1 Magnetic Shield",
+        "shielding_pct": 99.5,
+        "polar_cusp_pct": 0.0,
+        "standoff_rp": 2.2374785304256655
+      },
+      {
+        "topology": "Global Dipole",
+        "shielding_pct": 0.0,
+        "polar_cusp_pct": 31.864406779661017,
+        "standoff_rp": 2.2374785304256655
+      },
+      {
+        "topology": "Phobos Plasma Torus",
+        "shielding_pct": 99.5,
+        "polar_cusp_pct": 0.0,
+        "standoff_rp": 2.2374785304256655
+      }
+    ]
+  },
+  "climate_summary": {
+    "Mars Baseline": {
+      "t_eq_k": 210.075891665836,
+      "t_surf_k": 185.27424801512294,
+      "t_cold_trap_k": 176.65360651077083,
+      "f_h2o_cold_trap": 0.005608053708891699,
+      "moist_greenhouse_risk": true,
+      "scale_height_km": 9.55214012851087
+    },
+    "Mars + Polar CO2 (20 mbar)": {
+      "t_eq_k": 210.075891665836,
+      "t_surf_k": 196.30717693960145,
+      "t_cold_trap_k": 176.65287486652528,
+      "f_h2o_cold_trap": 0.005607236821504742,
+      "moist_greenhouse_risk": true,
+      "scale_height_km": 10.120962208446755
+    },
+    "Mars + Fe/Al Nanorods (+35K)": {
+      "t_eq_k": 212.8225647169905,
+      "t_surf_k": 234.24061522207853,
+      "t_cold_trap_k": 178.97612699893256,
+      "f_h2o_cold_trap": 0.03094455696531133,
+      "moist_greenhouse_risk": true,
+      "scale_height_km": 12.076687420732402
+    },
+    "Mars + Heavy PFCs (SF6)": {
+      "t_eq_k": 210.075891665836,
+      "t_surf_k": 239.61190111421521,
+      "t_cold_trap_k": 176.66957772641908,
+      "f_h2o_cold_trap": 0.011251826731730233,
+      "moist_greenhouse_risk": true,
+      "scale_height_km": 12.353613523855998
+    },
+    "Earth Modern": {
+      "t_eq_k": 254.57814481944655,
+      "t_surf_k": 262.91112811430895,
+      "t_cold_trap_k": 214.07412103266262,
+      "f_h2o_cold_trap": 0.21008540536875037,
+      "moist_greenhouse_risk": true,
+      "scale_height_km": 7.691759006317948
+    },
+    "TRAPPIST-1 e": {
+      "t_eq_k": 231.19361060048254,
+      "t_surf_k": 242.60305436601476,
+      "t_cold_trap_k": 194.41015410605343,
+      "f_h2o_cold_trap": 0.01546402737241333,
+      "moist_greenhouse_risk": true,
+      "scale_height_km": 6.911712267593264
+    }
+  },
+  "mission_validation": {
+    "r2_log10": 0.8331,
+    "rmse_dex": 0.3208,
+    "rows": [
+      {
+        "case": "Mars Quiet Solar Min",
+        "mission": "NASA MAVEN (2015-2019)",
+        "xuv": 0.4,
+        "p_sw_nPa": 0.8,
+        "obs_kg_s": 0.14,
+        "pred_kg_s": 0.0903,
+        "rel_err_pct": 35.51
+      },
+      {
+        "case": "Mars Nominal Orbit",
+        "mission": "NASA MAVEN / ISRO MOM",
+        "xuv": 0.55,
+        "p_sw_nPa": 1.5,
+        "obs_kg_s": 0.28,
+        "pred_kg_s": 0.1667,
+        "rel_err_pct": 40.48
+      },
+      {
+        "case": "Mars Perihelion Dust",
+        "mission": "NASA MAVEN + ESA TGO",
+        "xuv": 0.85,
+        "p_sw_nPa": 2.2,
+        "obs_kg_s": 0.62,
+        "pred_kg_s": 0.2923,
+        "rel_err_pct": 52.86
+      },
+      {
+        "case": "Mars Moderate ICME",
+        "mission": "NASA MAVEN (2017 Storm)",
+        "xuv": 1.4,
+        "p_sw_nPa": 5.5,
+        "obs_kg_s": 1.85,
+        "pred_kg_s": 0.7339,
+        "rel_err_pct": 60.33
+      },
+      {
+        "case": "Mars Extreme CME",
+        "mission": "NASA MAVEN (2024 X-Flare)",
+        "xuv": 2.6,
+        "p_sw_nPa": 12.0,
+        "obs_kg_s": 4.9,
+        "pred_kg_s": 1.8699,
+        "rel_err_pct": 61.84
+      },
+      {
+        "case": "Venus Induced Mag.",
+        "mission": "Venus Express / ISRO VOM Baseline",
+        "xuv": 1.91,
+        "p_sw_nPa": 3.0,
+        "obs_kg_s": 0.48,
+        "pred_kg_s": 0.2071,
+        "rel_err_pct": 56.86
+      },
+      {
+        "case": "Barnard Exo-Mars",
+        "mission": "2026 3D MHD M-Dwarf Benchmark",
+        "xuv": 28.0,
+        "p_sw_nPa": 45.0,
+        "obs_kg_s": 42.5,
+        "pred_kg_s": 24.5159,
+        "rel_err_pct": 42.32
+      }
+    ],
+    "nasa_live_records_fetched": 0
+  },
+  "escapade_inversion": {
+    "r2_log_escape": 0.9982,
+    "rmse_log_escape_dex": 0.021,
+    "r2_dipole": 0.9986,
+    "rmse_dipole": 0.0277
+  },
+  "monte_carlo": {
+    "n_worlds": 2500,
+    "fraction_retaining_atm": 0.6348,
+    "fraction_habitable_gt_05": 0.378,
+    "sobol_s1": {
+      "Escape Velocity (v_esc)": 0.1871,
+      "Stellar XUV Flux": 0.4392,
+      "Magnetic Dipole (M)": 0.0728,
+      "Greenhouse Depth (tau)": 0.1453
+    }
+  },
+  "figures": [
+    "C:\\Users\\harpr\\figures\\fig1_plasma_validation.png",
+    "C:\\Users\\harpr\\figures\\fig2_climate_profiles.png",
+    "C:\\Users\\harpr\\figures\\fig3_escapade_inversion.png",
+    "C:\\Users\\harpr\\figures\\fig4_cosmic_shoreline_mc.png"
+  ]
+}
