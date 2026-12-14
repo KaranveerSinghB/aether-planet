@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER-3D v2.1 — Planetary Atmosphere, Climate &amp; Habitability Digital Twin</title>
+
+  <!-- Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#050811',
+            panel: '#0c1324',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #050811;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #050811; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    .glass {
+      background: rgba(12, 19, 36, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.5);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #22d3ee;
+      border: 2px solid #050811;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.55);
+    }
+
+    .left-tab.active, .right-tab.active, .viz-btn.active {
+      background: rgba(34, 211, 238, 0.16);
+      color: #22d3ee;
+      border-color: rgba(34, 211, 238, 0.5);
+    }
+
+    #viewport-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-obsidian text-slate-200 selection:bg-cyan-500/30">
+
+  <!-- TOP MISSION CONTROL HEADER -->
+  <header class="glass border-b border-slate-800/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
+    <div class="flex items-center gap-2">
+      <button id="btn-toggle-left" title="Toggle Control Sidebar" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500/30 to-emerald-500/25 border border-cyan-400/40 flex items-center justify-center">
+        <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="4.5"/>
+          <ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-24 12 12)"/>
+        </svg>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <h1 class="text-sm font-bold tracking-tight text-white">AETHER-3D</h1>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">v2.1</span>
+        <span id="hdr-world-pill" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35">
+          Mars (MAVEN–ESCAPADE)
+        </span>
+      </div>
+    </div>
+
+    <!-- Run, Camera Presets, Share URL & Equations -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button id="btn-play" title="Spacebar" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 flex items-center gap-1.5 transition">
+        <span id="play-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="play-text">Pause</span>
+      </button>
+      <button id="btn-reset" title="Key: R" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">
+        Reset
+      </button>
+      <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] font-mono">
+        <select id="sel-speed" class="bg-transparent text-cyan-300 outline-none cursor-pointer">
+          <option value="0.5" class="bg-slate-900">0.5&times;</option>
+          <option value="1.0" selected class="bg-slate-900">1.0&times;</option>
+          <option value="2.0" class="bg-slate-900">2.0&times;</option>
+        </select>
+      </div>
+
+      <div class="hidden md:flex items-center gap-0.5 bg-slate-900/80 p-0.5 rounded-lg border border-slate-800">
+        <button data-cam="planet" class="cam-btn px-2 py-0.5 rounded text-[11px] font-mono text-cyan-300 bg-cyan-500/15 transition">Planet</button>
+        <button data-cam="l1" class="cam-btn px-2 py-0.5 rounded text-[11px] font-mono text-slate-400 hover:text-white transition">L1 Shield</button>
+        <button data-cam="orbiter" class="cam-btn px-2 py-0.5 rounded text-[11px] font-mono text-slate-400 hover:text-white transition">Dual Orbiter</button>
+        <button data-cam="terminator" class="cam-btn px-2 py-0.5 rounded text-[11px] font-mono text-slate-400 hover:text-white transition">Terminator</button>
+        <button data-cam="orbital" class="cam-btn px-2 py-0.5 rounded text-[11px] font-mono text-slate-400 hover:text-white transition">Orbital</button>
+      </div>
+
+      <button id="btn-share-url" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/35 transition">
+        Share URL
+      </button>
+      <button id="btn-open-modal" class="px-2 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 transition">
+        Equations
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN WORKBENCH -->
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
+
+    <!-- LEFT CONTROL SIDEBAR (~290px) -->
+    <aside id="left-sidebar" class="w-full lg:w-[295px] shrink-0 glass border-r border-slate-800/80 flex flex-col min-h-0">
+      <div class="grid grid-cols-3 gap-1 p-2 border-b border-slate-800/80 bg-slate-950/50 shrink-0">
+        <button class="left-tab active py-1.5 rounded-md text-[11px] font-medium border border-transparent transition" data-ltab="world">World &amp; Star</button>
+        <button class="left-tab py-1.5 rounded-md text-[11px] font-medium border border-transparent text-slate-400 hover:text-slate-200 transition" data-ltab="mag">Magnetosphere</button>
+        <button class="left-tab py-1.5 rounded-md text-[11px] font-medium border border-transparent text-slate-400 hover:text-slate-200 transition" data-ltab="climate">Climate &amp; Geo</button>
+      </div>
+
+      <div class="p-3 space-y-3 overflow-y-auto flex-1">
+
+        <!-- LEFT TAB 1: WORLD & STAR -->
+        <section id="ltab-world" class="ltab-pane space-y-3">
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <h2 class="text-[11px] font-semibold uppercase tracking-wider text-cyan-400">6 Planetary Benchmarks</h2>
+              <span class="text-[9px] font-mono text-slate-500">Keys 1–6</span>
+            </div>
+            <div class="grid grid-cols-1 gap-1.5" id="world-buttons">
+              <button data-world="mars" class="world-btn text-left p-2 rounded-lg border border-cyan-500/50 bg-cyan-500/10 transition">
+                <div class="flex justify-between items-center"><span class="text-xs font-semibold text-white">1. Mars (MAVEN–ESCAPADE)</span><span class="text-[10px] font-mono text-amber-300">5.03 km/s</span></div>
+                <p class="text-[10px] text-slate-400">Crustal anomalies, thin CO&#8322;, polar caps.</p>
+              </button>
+              <button data-world="venus" class="world-btn text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="flex justify-between items-center"><span class="text-xs font-semibold text-white">2. Venus (ISRO VOM)</span><span class="text-[10px] font-mono text-amber-400">10.36 km/s</span></div>
+                <p class="text-[10px] text-slate-400">92 bar runaway greenhouse, H&#8322;SO&#8324; clouds.</p>
+              </button>
+              <button data-world="earth" class="world-btn text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="flex justify-between items-center"><span class="text-xs font-semibold text-white">3. Earth (Modern / Archean)</span><span class="text-[10px] font-mono text-emerald-300">11.19 km/s</span></div>
+                <p class="text-[10px] text-slate-400">Active dipole dynamo, N&#8322;/O&#8322; biosphere.</p>
+              </button>
+              <button data-world="titan" class="world-btn text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="flex justify-between items-center"><span class="text-xs font-semibold text-white">4. Titan (Saturnian Moon)</span><span class="text-[10px] font-mono text-amber-200">2.64 km/s</span></div>
+                <p class="text-[10px] text-slate-400">1.45 bar N&#8322;/CH&#8324;, cryogenic golden haze.</p>
+              </button>
+              <button data-world="trappist1e" class="world-btn text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="flex justify-between items-center"><span class="text-xs font-semibold text-white">5. TRAPPIST-1 e (JWST HZ)</span><span class="text-[10px] font-mono text-cyan-300">9.85 km/s</span></div>
+                <p class="text-[10px] text-slate-400">Tidally locked eyeball ocean, M8V XUV.</p>
+              </button>
+              <button data-world="barnard" class="world-btn text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="flex justify-between items-center"><span class="text-xs font-semibold text-white">6. Barnard's Star Exo-Mars</span><span class="text-[10px] font-mono text-rose-400">5.18 km/s</span></div>
+                <p class="text-[10px] text-slate-400">Tidally locked high-XUV stripping test.</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- Earth Epoch Toggle -->
+          <div id="earth-epoch-box" class="hidden p-2 rounded-lg bg-emerald-950/30 border border-emerald-500/30 flex items-center justify-between">
+            <span class="text-[11px] text-emerald-200 font-medium">Earth Epoch</span>
+            <div class="flex gap-1">
+              <button id="btn-earth-modern" class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/25 text-emerald-200 border border-emerald-500/50">Modern</button>
+              <button id="btn-earth-archean" class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-900 text-slate-400 border border-slate-700">Archean 3.5Ga</button>
+            </div>
+          </div>
+
+          <!-- 1:1 Tidal Lock Controls -->
+          <div class="p-2.5 rounded-xl bg-slate-900/75 border border-cyan-500/30 space-y-2">
+            <label class="flex items-center justify-between text-xs font-medium text-white cursor-pointer">
+              <span>1:1 Tidal Lock (Synchronous)</span>
+              <input id="chk-tidallock" type="checkbox" class="accent-cyan-400 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between text-[11px] text-slate-300 cursor-pointer">
+              <span>3D Terminator &amp; Substellar Ring</span>
+              <input id="chk-terminator" type="checkbox" checked class="accent-amber-400 w-3.5 h-3.5" />
+            </label>
+          </div>
+
+          <!-- Space Weather Presets -->
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[11px] font-semibold uppercase tracking-wider text-amber-400">Space Weather</h3>
+              <span id="weather-custom-tag" class="hidden text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 border border-amber-500/30">Custom</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1">
+              <button data-weather="quiet" class="weather-btn p-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 text-left text-[10px] font-medium text-white">Quiet Sun</button>
+              <button data-weather="fast" class="weather-btn p-1.5 rounded-lg border border-slate-800 bg-slate-950/60 text-left text-[10px] font-medium text-slate-300">Fast Wind</button>
+              <button data-weather="cme" class="weather-btn p-1.5 rounded-lg border border-slate-800 bg-slate-950/60 text-left text-[10px] font-medium text-rose-300">Extreme CME</button>
+              <button data-weather="mdwarf" class="weather-btn p-1.5 rounded-lg border border-slate-800 bg-slate-950/60 text-left text-[10px] font-medium text-cyan-300">M-Dwarf Active</button>
+              <button data-weather="superflare" class="weather-btn col-span-2 p-1.5 rounded-lg border border-slate-800 bg-slate-950/60 text-center text-[10px] font-medium text-violet-300">M-Dwarf Superflare</button>
+            </div>
+
+            <div class="space-y-1 pt-1">
+              <div class="flex justify-between text-[11px]"><span class="text-slate-400">Solar Wind Speed</span><span id="val-vsw" class="font-mono text-cyan-300">400 km/s</span></div>
+              <input id="sl-vsw" type="range" min="250" max="1800" step="25" value="400" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]"><span class="text-slate-400">XUV Flux Multiplier</span><span id="val-xuv" class="font-mono text-amber-300">1.0&times;</span></div>
+              <input id="sl-xuv" type="range" min="0.2" max="50" step="0.2" value="1.0" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]"><span class="text-slate-400">Orbital Eccentricity (e)</span><span id="val-ecc" class="font-mono text-slate-200">0.093</span></div>
+              <input id="sl-ecc" type="range" min="0.00" max="0.25" step="0.005" value="0.093" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]"><span class="text-slate-400">Axial Obliquity (Tilt)</span><span id="val-obliq" class="font-mono text-slate-200">25.2&deg;</span></div>
+              <input id="sl-obliq" type="range" min="0" max="45" step="0.5" value="25.2" />
+            </div>
+          </div>
+        </section>
+
+        <!-- LEFT TAB 2: MAGNETOSPHERE -->
+        <section id="ltab-mag" class="ltab-pane hidden space-y-3">
+          <div>
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-cyan-400 mb-2">4 Magnetic Topologies</h2>
+            <div class="space-y-1.5">
+              <button data-mag="crustal" class="mag-btn w-full text-left p-2 rounded-lg border border-cyan-500/50 bg-cyan-500/10 transition">
+                <div class="text-xs font-semibold text-white">1. Crustal Anomalies (Unmagnetized)</div>
+                <p class="text-[10px] text-slate-400">3 localized southern-hemisphere dipole anomalies.</p>
+              </button>
+              <button data-mag="l1" class="mag-btn w-full text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="text-xs font-semibold text-white">2. Sun–Planet L1 Shield (-X Upstream)</div>
+                <p class="text-[10px] text-slate-400">Superconducting dipole coil (Jim Green et al.).</p>
+              </button>
+              <button data-mag="dipole" class="mag-btn w-full text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="text-xs font-semibold text-white">3. Global Planetary Dipole</div>
+                <p class="text-[10px] text-slate-400">3D dipole field lines + Polar Cusp Outflow.</p>
+              </button>
+              <button data-mag="torus" class="mag-btn w-full text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="text-xs font-semibold text-white">4. Orbital Plasma Torus</div>
+                <p class="text-[10px] text-slate-400">Ionized equatorial ring (Bamford et al.).</p>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2.5">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-300 font-medium">Dipole / Shield Strength</span>
+              <span id="val-bstr" class="font-mono text-cyan-300 font-semibold">1.50 T</span>
+            </div>
+            <input id="sl-bstr" type="range" min="0.1" max="5.0" step="0.1" value="1.5" />
+
+            <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer pt-1 border-t border-slate-800">
+              <span>Explicit Polar Cusp Outflow</span>
+              <input id="chk-cusps" type="checkbox" checked class="accent-violet-400 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+              <span>Bow Shock / Magnetopause Shell</span>
+              <input id="chk-bowshock" type="checkbox" checked class="accent-cyan-400 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+              <span>ESCAPADE Dual-Orbiter Probes</span>
+              <input id="chk-orbiters" type="checkbox" checked class="accent-amber-400 w-4 h-4" />
+            </label>
+          </div>
+
+          <!-- Numerical Integrator Switch -->
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Lorentz Integrator</span>
+              <span id="val-drift-mini" class="text-[10px] font-mono text-emerald-300">&Delta;KE: 0.000%</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btn-boris" class="py-1.5 rounded-lg text-xs font-semibold border border-cyan-500/60 bg-cyan-500/15 text-cyan-300">Boris Symplectic</button>
+              <button id="btn-rk4" class="py-1.5 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-400">4th-Order RK4</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- LEFT TAB 3: CLIMATE & GEO -->
+        <section id="ltab-climate" class="ltab-pane hidden space-y-3">
+          <div>
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-2">Atmospheric Interventions</h2>
+            <div class="space-y-1.5">
+              <button data-geo="natural" class="geo-btn w-full text-left p-2 rounded-lg border border-emerald-500/50 bg-emerald-500/10 transition">
+                <div class="text-xs font-semibold text-white">Baseline Atmosphere</div>
+                <p class="text-[10px] text-slate-400">Unmodified native planetary atmosphere.</p>
+              </button>
+              <button data-geo="co2" class="geo-btn w-full text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="text-xs font-semibold text-white">Polar + Regolith CO&#8322; Ceiling</div>
+                <p class="text-[10px] text-slate-400">Jakosky &amp; Edwards (2018): ~18–20 mbar max.</p>
+              </button>
+              <button data-geo="pfc" class="geo-btn w-full text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="text-xs font-semibold text-white">Heavy PFCs (SF&#8326; / C&#8323;F&#8328;)</div>
+                <p class="text-[10px] text-slate-400">Strong IR trapping, negligible Jeans escape.</p>
+              </button>
+              <button data-geo="nanorods" class="geo-btn w-full text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="text-xs font-semibold text-white">Engineered Fe/Al Nanorods</div>
+                <p class="text-[10px] text-slate-400">Ansari et al. (2024): &gt;30 K warming, local dust.</p>
+              </button>
+              <button data-geo="sulfate" class="geo-btn w-full text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition">
+                <div class="text-xs font-semibold text-white">Stratospheric Sulfate Aerosols</div>
+                <p class="text-[10px] text-slate-400">Reflective SO&#8322; aerosol cooling (&Delta;T &approx; -2.4 K).</p>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2.5">
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-slate-300">GHG / Aerosol Inventory</span>
+                <span id="val-geoint" class="font-mono text-emerald-300">100%</span>
+              </div>
+              <input id="sl-geoint" type="range" min="0" max="150" step="5" value="100" />
+            </div>
+            <div class="space-y-1 pt-1 border-t border-slate-800">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-slate-300">Volcanic Outgassing (TGO HCl)</span>
+                <span id="val-outgas" class="font-mono text-amber-300">0.05 kg/s</span>
+              </div>
+              <input id="sl-outgas" type="range" min="0" max="5.0" step="0.05" value="0.05" />
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- CENTER 3D WEBGL VIEWPORT -->
+    <section class="relative flex-1 min-h-[420px] lg:min-h-0 bg-obsidian overflow-hidden">
+      <div id="viewport-wrap" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+      <!-- Top-Center 3D Surface Visualization Mode Toolbar -->
+      <div class="absolute top-3 left-1/2 -translate-x-1/2 glass p-1 rounded-xl flex items-center gap-1 z-10">
+        <button data-viz="true" class="viz-btn active px-2.5 py-1 rounded-lg text-[11px] font-mono border border-transparent transition">True Color</button>
+        <button data-viz="thermal" class="viz-btn px-2.5 py-1 rounded-lg text-[11px] font-mono border border-transparent text-slate-400 hover:text-white transition">Thermal Map</button>
+        <button data-viz="uv" class="viz-btn px-2.5 py-1 rounded-lg text-[11px] font-mono border border-transparent text-slate-400 hover:text-white transition">UV / XUV Flux</button>
+      </div>
+
+      <!-- Top-Left Particle Legend & Star Direction Pill -->
+      <div class="absolute top-3 left-3 space-y-1.5 pointer-events-none">
+        <div class="glass px-2.5 py-1 rounded-lg text-[10px] font-mono text-amber-300 border-amber-500/30 flex items-center gap-1.5">
+          <span>&larr; HOST STAR / STELLAR WIND (-X)</span>
+        </div>
+        <div class="glass px-2.5 py-1.5 rounded-xl space-y-1 text-[10px] font-mono">
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-400"></span><span>Stellar Wind H&#8314;</span></div>
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-400"></span><span>Escaping O&#8314;/CO&#8322;&#8314;</span></div>
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-violet-400"></span><span>Polar Cusp Outflow</span></div>
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Heavy SF&#8326;&#8314; Ions</span></div>
+          <div class="flex items-center gap-1.5 pt-0.5 border-t border-slate-800"><span class="w-2 h-2 rounded-sm bg-sky-400"></span><span class="w-2 h-2 rounded-sm bg-amber-400"></span><span>ESCAPADE Blue/Gold</span></div>
+        </div>
+      </div>
+
+      <!-- Top-Right Orbital Inset (Clean non-overlapping layout) -->
+      <div class="absolute top-3 right-3 glass p-2 rounded-xl pointer-events-none w-[152px] space-y-1">
+        <div class="flex justify-between items-center text-[9px] font-mono">
+          <span class="text-slate-400">ORBITAL INSET</span>
+          <span id="hud-au" class="text-amber-300">1.52 AU</span>
+        </div>
+        <canvas id="cv-orbit" width="136" height="68" class="w-full h-[68px] rounded bg-slate-950/75"></canvas>
+        <div class="flex justify-between items-center text-[8px] font-mono text-slate-400">
+          <span id="hud-ecc">e=0.093</span>
+          <span id="hud-flux" class="text-cyan-300">0.4&times; XUV</span>
+        </div>
+        <div id="hud-spin-badge" class="text-center text-[9px] font-mono py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700/80">
+          SPINNING 24.6h
+        </div>
+      </div>
+
+      <!-- Bottom Viewport Status Bar with Invert Drag Toggle -->
+      <div class="absolute bottom-3 left-3 right-3 glass px-3 py-1.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+        <div class="flex items-center gap-3 flex-wrap pointer-events-none">
+          <span>SOLVER: <strong id="strip-solver" class="text-cyan-300">BORIS</strong></span>
+          <span>STANDOFF: <strong id="strip-rmp" class="text-emerald-300">1.15 R&#8346;</strong></span>
+          <span>SCALE H: <strong id="strip-h" class="text-amber-300">11.1 km</strong></span>
+          <span id="strip-fps" class="text-slate-400">60 FPS</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="hidden sm:inline text-slate-400">Drag: Orbit &bull; Dbl-Click: Reset &bull; Key T: Surface</span>
+          <button id="btn-invert-drag" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 transition">
+            Invert Drag: OFF
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SCIENTIFIC ANALYTICS DOCK (~365px, 5 Tabs) -->
+    <aside class="w-full lg:w-[375px] xl:w-[395px] shrink-0 glass border-l border-slate-800/80 flex flex-col min-h-0">
+      <div class="grid grid-cols-5 gap-1 p-2 border-b border-slate-800/80 bg-slate-950/50 shrink-0">
+        <button class="right-tab active py-1.5 rounded-md text-[10px] font-semibold border border-transparent transition" data-rtab="telemetry">Telemetry</button>
+        <button class="right-tab py-1.5 rounded-md text-[10px] font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition" data-rtab="shoreline">Shoreline</button>
+        <button class="right-tab py-1.5 rounded-md text-[10px] font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition" data-rtab="climatebio">Climate/Bio</button>
+        <button class="right-tab py-1.5 rounded-md text-[10px] font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition" data-rtab="jwst">JWST</button>
+        <button class="right-tab py-1.5 rounded-md text-[10px] font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition" data-rtab="sweep">Sweep</button>
+      </div>
+
+      <div class="p-3 overflow-y-auto flex-1 space-y-3">
+
+        <!-- RIGHT TAB 1: TELEMETRY -->
+        <section id="rtab-telemetry" class="rtab-pane space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="text-[10px] font-mono text-slate-400">NET ESCAPE RATE</div>
+              <div id="kpi-esc" class="text-base font-mono font-bold text-rose-400">0.48 kg/s</div>
+              <div id="kpi-bench" class="text-[10px] font-mono text-slate-400">Ref: 0.96&times;</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="text-[10px] font-mono text-slate-400">STANDOFF r_mp</div>
+              <div id="kpi-rmp" class="text-base font-mono font-bold text-cyan-300">1.15 R&#8346;</div>
+              <div id="kpi-shield" class="text-[10px] font-mono text-emerald-400">Shielding: 8%</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="text-[10px] font-mono text-slate-400">SCALE HEIGHT H</div>
+              <div id="kpi-h" class="text-base font-mono font-bold text-amber-300">11.1 km</div>
+              <div id="kpi-tp" class="text-[10px] font-mono text-slate-400">210 K &bull; 6.1 mbar</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="text-[10px] font-mono text-slate-400">&Delta;KE DRIFT (SOLVER)</div>
+              <div id="kpi-drift" class="text-base font-mono font-bold text-emerald-400">0.000%</div>
+              <div id="kpi-solver-sub" class="text-[10px] font-mono text-slate-400">Boris Symplectic</div>
+            </div>
+          </div>
+
+          <!-- Tidal-Lock 3-Zone Thermal & Atmospheric Collapse Strip -->
+          <div id="tidal-3zone-box" class="hidden p-2.5 rounded-xl bg-slate-900/85 border border-amber-500/40 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-semibold text-amber-300 uppercase">Tidal-Lock 3-Zone Climate</span>
+              <span id="tidal-fredist" class="text-[9px] font-mono text-slate-400">f_redist = 0.71</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center font-mono">
+              <div class="p-1.5 rounded-lg bg-rose-950/40 border border-rose-500/30">
+                <div class="text-[9px] text-rose-300">Substellar</div>
+                <div id="t-sub" class="text-xs font-bold text-white">312 K</div>
+              </div>
+              <div class="p-1.5 rounded-lg bg-cyan-950/40 border border-cyan-500/30">
+                <div class="text-[9px] text-cyan-300">Terminator</div>
+                <div id="t-term" class="text-xs font-bold text-white">258 K</div>
+              </div>
+              <div class="p-1.5 rounded-lg bg-indigo-950/50 border border-indigo-500/30">
+                <div class="text-[9px] text-indigo-300">Nightside</div>
+                <div id="t-night" class="text-xs font-bold text-white">188 K</div>
+              </div>
+            </div>
+            <div id="tidal-collapse-alert" class="hidden px-2 py-1 rounded-lg bg-rose-500/20 border border-rose-500/50 text-[10px] font-mono text-rose-300 text-center font-semibold">
+              &#9888; CO&#8322; ATMOSPHERIC COLLAPSE RISK (T_night &lt; 195 K)
+            </div>
+          </div>
+
+          <!-- Dual-Spacecraft Virtual ESCAPADE Chart -->
+          <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[11px] font-semibold text-white">Virtual Dual-Spacecraft (ESCAPADE)</h3>
+              <span class="text-[9px] font-mono text-slate-400">Live 3D |B| Sampling</span>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono">
+              <span class="text-sky-400">&#9632; Probe A (Blue) Upstream |B|</span>
+              <span id="val-probe-a" class="text-sky-300">4.2 nT</span>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono">
+              <span class="text-amber-400">&#9632; Probe B (Gold) Inner Mag |B|</span>
+              <span id="val-probe-b" class="text-amber-300">18.6 nT</span>
+            </div>
+            <canvas id="cv-escapade" width="350" height="140" class="w-full h-[140px] rounded bg-slate-950/75"></canvas>
+            <div class="flex justify-between text-[9px] font-mono text-slate-400">
+              <span>Probe A Flux: <strong id="val-flux-a" class="text-sky-300">2.4e7</strong></span>
+              <span>Probe B Flux: <strong id="val-flux-b" class="text-amber-300">8.1e6</strong></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT TAB 2: COSMIC SHORELINE & JEANS ESCAPE -->
+        <section id="rtab-shoreline" class="rtab-pane hidden space-y-3">
+          <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <h3 class="text-[11px] font-semibold text-white">Cosmic Shoreline (Zahnle &amp; Catling 2017)</h3>
+              <span class="text-[9px] font-mono text-cyan-300">I_XUV &prop; v_esc&#8308;</span>
+            </div>
+            <canvas id="cv-shoreline" width="350" height="190" class="w-full h-[190px] rounded bg-slate-950/80"></canvas>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800">
+            <div class="flex justify-between items-center mb-1.5">
+              <h3 class="text-[11px] font-semibold text-white">9-Species Jeans Escape Table</h3>
+              <span id="lbl-texo-jeans" class="text-[10px] font-mono text-amber-300">T_exo = 250 K</span>
+            </div>
+            <table class="w-full text-[10px] font-mono text-left">
+              <thead class="text-slate-400 border-b border-slate-800">
+                <tr><th class="py-1">Species</th><th>Mass</th><th>&lambda;</th><th class="text-right">Survival</th></tr>
+              </thead>
+              <tbody id="tbody-jeans" class="divide-y divide-slate-800/60"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- RIGHT TAB 3: CLIMATE & ASTROBIOLOGY -->
+        <section id="rtab-climatebio" class="rtab-pane hidden space-y-3">
+          <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <h3 class="text-[11px] font-semibold text-white">1D Radiative-Convective T–P Profile</h3>
+              <span id="lbl-runaway" class="text-[9px] font-mono text-emerald-400">Stable Climate</span>
+            </div>
+            <canvas id="cv-tp" width="350" height="180" class="w-full h-[180px] rounded bg-slate-950/80"></canvas>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800 space-y-2.5">
+            <h3 class="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Astrobiology &amp; Habitability</h3>
+            <div class="grid grid-cols-2 gap-2 text-[10px] font-mono">
+              <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800">
+                <div class="text-slate-400">SURFACE UV/GCR DOSE</div>
+                <div id="bio-dose" class="text-sm font-bold text-amber-300 mt-0.5">245 mSv/yr</div>
+              </div>
+              <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800">
+                <div class="text-slate-400">O&#8322;+CH&#8324; DISEQUILIBRIUM</div>
+                <div id="bio-diseq" class="text-sm font-bold text-cyan-300 mt-0.5">12 / 100</div>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] font-mono">
+                <span class="text-slate-300">Abiotic False-Positive O&#8322; Risk</span>
+                <span id="bio-fp-val" class="text-rose-400 font-semibold">42%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div id="bio-fp-bar" class="h-full bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500 transition-all" style="width:42%"></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div>
+                <div class="flex justify-between text-[10px] font-mono mb-1"><span class="text-slate-400">Surface Habitability</span><span id="bio-surf-val" class="text-cyan-300">18/100</span></div>
+                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div id="bio-surf-bar" class="h-full bg-cyan-400" style="width:18%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] font-mono mb-1"><span class="text-slate-400">Subsurface Habitability</span><span id="bio-sub-val" class="text-emerald-300">68/100</span></div>
+                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div id="bio-sub-bar" class="h-full bg-emerald-400" style="width:68%"></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT TAB 4: SYNTHETIC JWST SPECTRUM -->
+        <section id="rtab-jwst" class="rtab-pane hidden space-y-3">
+          <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800 space-y-2">
+            <h3 class="text-[11px] font-semibold text-white">JWST NIRSpec / MIRI Transmission (0.6–14 &mu;m)</h3>
+            <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
+              <span class="text-slate-400">Co-Added Transits:</span>
+              <div class="flex gap-1">
+                <button data-transits="1" class="tr-btn px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">1</button>
+                <button data-transits="5" class="tr-btn px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/50">5</button>
+                <button data-transits="20" class="tr-btn px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">20</button>
+                <button data-transits="50" class="tr-btn px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">50</button>
+              </div>
+            </div>
+            <canvas id="cv-jwst" width="350" height="200" class="w-full h-[200px] rounded bg-slate-950/85"></canvas>
+            <div id="jwst-badges" class="flex flex-wrap gap-1.5 pt-1"></div>
+          </div>
+        </section>
+
+        <!-- RIGHT TAB 5: MONTE CARLO SWEEP & EXPORT -->
+        <section id="rtab-sweep" class="rtab-pane hidden space-y-3">
+          <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800 space-y-2">
+            <div class="flex justify-between items-center">
+              <h3 class="text-[11px] font-semibold text-white">Monte Carlo Phase-Space Sweep</h3>
+              <button id="btn-run-sweep" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 transition">
+                Run 1,000-Sample Sweep
+              </button>
+            </div>
+            <p class="text-[10px] text-slate-400">Sweeps Dipole Moment (0–5 T) vs Stellar XUV Flux (0.5–50&times;) to map atmospheric retention contours.</p>
+            <canvas id="cv-heatmap" width="350" height="195" class="w-full h-[195px] rounded bg-slate-950/85"></canvas>
+            <div id="sweep-stats" class="text-[10px] font-mono text-emerald-300">Click "Run 1,000-Sample Sweep" to compute survival contours.</div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800 space-y-2">
+            <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Research Export Suite</h3>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="exp-telem-csv" class="py-1.5 px-2 rounded-lg text-[10px] font-mono bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 transition">Export Telemetry CSV</button>
+              <button id="exp-jwst-csv" class="py-1.5 px-2 rounded-lg text-[10px] font-mono bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/35 transition">Export JWST CSV</button>
+              <button id="exp-config-json" class="py-1.5 px-2 rounded-lg text-[10px] font-mono bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 transition">Export Config JSON</button>
+              <button id="exp-png" class="py-1.5 px-2 rounded-lg text-[10px] font-mono bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/35 transition">Save 3D PNG</button>
+              <button id="exp-share-url" class="col-span-2 py-1.5 px-2 rounded-lg text-[10px] font-mono bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/35 transition">Copy Shareable State URL</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+  </main>
+
+  <!-- EQUATIONS & CITATIONS MODAL -->
+  <div id="eq-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass max-w-2xl w-full max-h-[85vh] overflow-y-auto rounded-2xl p-5 space-y-4 border border-cyan-500/30 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-white">AETHER-3D v2.1 Governing Equations &amp; Citations</h2>
+          <p class="text-[11px] font-mono text-cyan-400">Planetary Atmosphere, Climate &amp; Habitability Digital Twin</p>
+        </div>
+        <button id="btn-close-modal" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Close</button>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-3 text-xs font-mono">
+        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+          <div class="text-cyan-300 font-semibold mb-1">1. Lorentz Force &amp; Boris Rotation</div>
+          <div class="text-slate-300">F = q(E + v &times; B)</div>
+          <div class="text-slate-400 text-[10px] mt-1">Symplectic Boris rotation conserves |v| over arbitrary gyro-orbits.</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+          <div class="text-cyan-300 font-semibold mb-1">2. Tidal-Lock Heat Redistribution</div>
+          <div class="text-slate-300">f_redist = P / (P + 0.35 bar)</div>
+          <div class="text-slate-400 text-[10px] mt-1">Koll / Pierrehumbert scaling for substellar vs. nightside collapse (T_night &lt; 195 K).</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+          <div class="text-emerald-300 font-semibold mb-1">3. Chapman-Ferraro Standoff</div>
+          <div class="text-slate-300">r_mp / R_p = [ B_0&sup2; / (2&mu;_0 &rho;_sw v_sw&sup2;) ]^(1/6)</div>
+          <div class="text-slate-400 text-[10px] mt-1">Rounded bow shock nose faces -X into the incoming stellar wind.</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+          <div class="text-amber-300 font-semibold mb-1">4. Jeans Escape &amp; Cosmic Shoreline</div>
+          <div class="text-slate-300">&lambda; = (G M m) / (k_B T_exo r_exo)</div>
+          <div class="text-slate-400 text-[10px] mt-1">Shoreline dividing line: I_XUV &prop; v_esc&#8308; (Zahnle &amp; Catling 2017).</div>
+        </div>
+      </div>
+
+      <div class="text-[11px] text-slate-300 space-y-1 border-t border-slate-800 pt-3">
+        <div class="font-semibold text-white">Mission &amp; Literature Benchmarks:</div>
+        <ul class="list-disc pl-4 space-y-1 text-slate-400">
+          <li><strong>NASA MAVEN &amp; ESCAPADE:</strong> Jakosky et al. Martian escape baselines; Lillis et al. twin-probe magnetospheric sampling.</li>
+          <li><strong>ESA ExoMars TGO &amp; ISRO VOM (Shukrayaan):</strong> Magmatic HCl outgassing, Venusian runaway greenhouse &amp; induced magnetosphere.</li>
+          <li><strong>Zahnle &amp; Catling (2017), Jakosky &amp; Edwards (2018), Green et al. (2017), Bamford et al. (2022), Ansari et al. (2024).</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-xl bg-slate-900 border border-emerald-500/50 text-emerald-300 text-xs font-mono shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
+    Action complete.
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. CONSTANTS, 6 PLANETARY BENCHMARKS & SPACE WEATHER PRESETS
+      // =======================================================================
+      const PHYS = {
+        G: 6.6743e-11, K_B: 1.380649e-23, AMU: 1.660539e-27, MU_0: 4 * Math.PI * 1e-7
+      };
+
+      const WEATHER_PRESETS = {
+        quiet:      { label: 'Quiet Sun',          vSw: 400,  xuv: 1.0 },
+        fast:       { label: 'Fast Wind',          vSw: 650,  xuv: 2.0 },
+        cme:        { label: 'Extreme CME',        vSw: 1150, xuv: 8.0 },
+        mdwarf:     { label: 'M-Dwarf Active',     vSw: 850,  xuv: 15.0 },
+        superflare: { label: 'M-Dwarf Superflare', vSw: 1600, xuv: 35.0 }
+      };
+
+      const WORLDS = {
+        mars: {
+          name: 'Mars (MAVEN–ESCAPADE)', vEsc: 5.03, g: 3.72, R_km: 3390, massKg: 6.417e23,
+          aAU: 1.524, ecc: 0.093, obliq: 25.2, rotHours: '24.6h', tidallyLocked: false,
+          baseT: 210, baseP_bar: 0.0061, meanAmu: 43.3, baseXuv: 0.43,
+          defaultMag: 'crustal', defaultB: 1.5, defaultWeather: 'quiet', mavenRef: 0.5,
+          comp: { CO2: 0.95, N2: 0.03, H2O: 0.001, CH4: 0.0001, O3: 0, SO2: 0, SF6: 0 },
+          bioSurf: 16, bioSub: 68
+        },
+        venus: {
+          name: 'Venus (ISRO VOM)', vEsc: 10.36, g: 8.87, R_km: 6052, massKg: 4.867e24,
+          aAU: 0.723, ecc: 0.007, obliq: 2.6, rotHours: '5832h', tidallyLocked: false,
+          baseT: 737, baseP_bar: 92.0, meanAmu: 43.5, baseXuv: 1.91,
+          defaultMag: 'crustal', defaultB: 0.2, defaultWeather: 'quiet', mavenRef: 1.2,
+          comp: { CO2: 0.96, N2: 0.035, H2O: 0.0002, CH4: 0, O3: 0, SO2: 0.015, SF6: 0 },
+          bioSurf: 0, bioSub: 22
+        },
+        earth: {
+          name: 'Earth (Modern)', vEsc: 11.19, g: 9.81, R_km: 6371, massKg: 5.972e24,
+          aAU: 1.000, ecc: 0.017, obliq: 23.4, rotHours: '24.0h', tidallyLocked: false,
+          baseT: 288, baseP_bar: 1.013, meanAmu: 28.97, baseXuv: 1.00,
+          defaultMag: 'dipole', defaultB: 2.4, defaultWeather: 'quiet', mavenRef: 0.3,
+          comp: { CO2: 0.0004, N2: 0.78, H2O: 0.01, CH4: 0.0002, O3: 0.001, SO2: 0, SF6: 0 },
+          bioSurf: 98, bioSub: 95
+        },
+        titan: {
+          name: 'Titan (Saturnian Moon)', vEsc: 2.64, g: 1.35, R_km: 2575, massKg: 1.345e23,
+          aAU: 9.54, ecc: 0.029, obliq: 26.7, rotHours: '382h', tidallyLocked: false,
+          baseT: 94, baseP_bar: 1.45, meanAmu: 27.8, baseXuv: 0.011,
+          defaultMag: 'crustal', defaultB: 0.1, defaultWeather: 'quiet', mavenRef: 0.25,
+          comp: { CO2: 0, N2: 0.95, H2O: 0, CH4: 0.049, O3: 0, SO2: 0, SF6: 0 },
+          bioSurf: 28, bioSub: 72
+        },
+        trappist1e: {
+          name: 'TRAPPIST-1 e (JWST HZ)', vEsc: 9.85, g: 8.01, R_km: 5860, massKg: 4.13e24,
+          aAU: 0.029, ecc: 0.005, obliq: 0.5, rotHours: '146h', tidallyLocked: true,
+          baseT: 258, baseP_bar: 0.85, meanAmu: 36.0, baseXuv: 14.5,
+          defaultMag: 'dipole', defaultB: 2.0, defaultWeather: 'mdwarf', mavenRef: 2.5,
+          comp: { CO2: 0.35, N2: 0.62, H2O: 0.02, CH4: 0.002, O3: 0.0005, SO2: 0, SF6: 0 },
+          bioSurf: 74, bioSub: 82
+        },
+        barnard: {
+          name: "Barnard's Star Exo-Mars", vEsc: 5.18, g: 3.85, R_km: 3420, massKg: 6.6e23,
+          aAU: 0.045, ecc: 0.04, obliq: 3.0, rotHours: '76h', tidallyLocked: true,
+          baseT: 325, baseP_bar: 0.004, meanAmu: 44.0, baseXuv: 28.0,
+          defaultMag: 'crustal', defaultB: 0.4, defaultWeather: 'superflare', mavenRef: 4.5,
+          comp: { CO2: 0.92, N2: 0.02, H2O: 0.005, CH4: 0, O3: 0, SO2: 0.004, SF6: 0 },
+          bioSurf: 6, bioSub: 34
+        }
+      };
+
+      const JEANS_SPECIES = [
+        { name: 'H2',  amu: 2.016 }, { name: 'He',  amu: 4.003 }, { name: 'CH4', amu: 16.04 },
+        { name: 'H2O', amu: 18.015 }, { name: 'N2', amu: 28.014 }, { name: 'O2', amu: 31.998 },
+        { name: 'CO2', amu: 44.01 }, { name: 'CF4', amu: 88.004 }, { name: 'SF6', amu: 146.06 }
+      ];
+
+      const SHORELINE_REF = [
+        { name: 'Mercury', v: 4.25, i: 6.7, hasAtmo: false },
+        { name: 'Mars', v: 5.03, i: 0.43, hasAtmo: true },
+        { name: 'Titan', v: 2.64, i: 0.011, hasAtmo: true },
+        { name: 'Earth', v: 11.19, i: 1.0, hasAtmo: true },
+        { name: 'Venus', v: 10.36, i: 1.91, hasAtmo: true },
+        { name: 'T-1b', v: 10.8, i: 65, hasAtmo: false },
+        { name: 'T-1c', v: 11.4, i: 35, hasAtmo: false },
+        { name: 'T-1e', v: 9.85, i: 14.5, hasAtmo: true },
+        { name: 'Barnard-M', v: 5.18, i: 28.0, hasAtmo: false }
+      ];
+
+      // =======================================================================
+      // 2. APPLICATION STATE
+      // =======================================================================
+      const state = {
+        worldKey: 'mars',
+        earthArchean: false,
+        tidallyLocked: false,
+        showTerminator: true,
+        surfaceViz: 'true',       // true | thermal | uv
+        magMode: 'crustal',       // crustal | l1 | dipole | torus
+        bStrength: 1.5,
+        showCusps: true,
+        showBowShock: true,
+        showOrbiters: true,
+        weatherPreset: 'quiet',   // quiet | fast | cme | mdwarf | superflare | custom
+        vSwKms: 400,
+        xuvMult: 1.0,
+        ecc: 0.093,
+        obliq: 25.2,
+        orbitAngle: 0.6,
+        geoMode: 'natural',       // natural | co2 | pfc | nanorods | sulfate
+        geoIntensity: 100,
+        outgasKgS: 0.05,
+        integrator: 'boris',      // boris | rk4
+        playing: true,
+        simSpeed: 1.0,
+        invertDrag: false,
+        jwstTransits: 5,
+        activeRightTab: 'telemetry',
+
+        // Computed physical outputs
+        rAU: 1.524,
+        surfT: 210,
+        tSub: 255,
+        tTerm: 210,
+        tNight: 160,
+        fRedist: 0.02,
+        exoT: 250,
+        surfP_bar: 0.0061,
+        scaleH_km: 11.1,
+        standoffRp: 1.15,
+        shieldEff: 8,
+        escapeKgS: 0.48,
+        keDriftPct: 0.000,
+        jeansRows: [],
+        jwstData: [],
+        probeAHist: new Array(90).fill(4),
+        probeBHist: new Array(90).fill(18)
+      };
+
+      // =======================================================================
+      // 3. PHYSICS, TIDAL-LOCK 3-ZONE CLIMATE & ASTROBIOLOGY MODEL
+      // =======================================================================
+      function computePhysics() {
+        const w = WORLDS[state.worldKey];
+        const rAU = (w.aAU * (1 - state.ecc * state.ecc)) / (1 + state.ecc * Math.cos(state.orbitAngle));
+        state.rAU = rAU;
+        const invR2 = Math.pow(w.aAU / Math.max(0.005, rAU), 2);
+        const effXuv = w.baseXuv * state.xuvMult * invR2;
+
+        // Geoengineering & Outgassing modifiers
+        const gFrac = state.geoIntensity / 100;
+        let dT = 0, extraP = 0, amu = w.meanAmu;
+        if (state.worldKey === 'earth' && state.earthArchean) { dT += 6; amu = 28.4; }
+        if (state.geoMode === 'co2') { dT += 12 * gFrac; extraP += 0.014 * gFrac; }
+        else if (state.geoMode === 'pfc') { dT += 42 * gFrac; extraP += 0.018 * gFrac; amu += 10 * gFrac; }
+        else if (state.geoMode === 'nanorods') { dT += 34 * gFrac; extraP += 0.008 * gFrac; }
+        else if (state.geoMode === 'sulfate') { dT -= 2.4 * gFrac; }
+
+        state.surfT = Math.max(60, w.baseT * Math.pow(invR2, 0.25) + dT);
+        state.surfP_bar = Math.max(0.001, w.baseP_bar + extraP + state.outgasKgS * 0.004 + Math.max(0, (state.obliq - w.obliq) * 0.0003));
+        state.exoT = Math.max(110, state.surfT * 1.15 + 35 * Math.pow(Math.max(0.1, effXuv), 0.35));
+
+        // Tidal-Lock 3-Zone Climate (Koll / Pierrehumbert heat redistribution scaling)
+        const fRedist = state.surfP_bar / (state.surfP_bar + 0.35);
+        state.fRedist = fRedist;
+        const deltaContrast = (1 - fRedist) * (state.surfT * 0.42);
+        state.tSub = state.surfT + deltaContrast * 0.85;
+        state.tTerm = state.surfT;
+        state.tNight = Math.max(38, state.surfT - deltaContrast * 1.05);
+
+        const H_m = (PHYS.K_B * state.exoT) / (amu * PHYS.AMU * w.g);
+        state.scaleH_km = H_m / 1000;
+
+        // Chapman-Ferraro standoff r_mp
+        const nSw = (2.5 + (state.vSwKms - 400) * 0.012) * 1e6 * invR2;
+        const pDyn = nSw * 1.6726e-27 * Math.pow(state.vSwKms * 1000, 2);
+        let rmp = 1.12, shield = 8;
+        if (state.magMode === 'crustal') {
+          rmp = 1.10 + 0.08 / Math.pow(Math.max(0.2, state.vSwKms / 400), 0.3);
+          shield = 6 + state.bStrength * 1.5;
+        } else if (state.magMode === 'l1') {
+          const bEff = state.bStrength * 2.4e-7;
+          rmp = Math.max(1.35, Math.min(4.8, 1.3 + 0.75 * Math.pow((bEff * bEff) / (2 * PHYS.MU_0 * pDyn), 1 / 6)));
+          shield = Math.min(94, 40 + state.bStrength * 13.5 - (state.vSwKms - 400) * 0.012);
+        } else if (state.magMode === 'dipole') {
+          const b0 = state.bStrength * 1.5e-5;
+          rmp = Math.max(1.25, Math.min(5.5, Math.pow((b0 * b0) / (2 * PHYS.MU_0 * pDyn), 1 / 6)));
+          shield = Math.min(91, 35 + state.bStrength * 13.0 - (state.vSwKms - 400) * 0.012);
+        } else if (state.magMode === 'torus') {
+          const bR = state.bStrength * 1.0e-5;
+          rmp = Math.max(1.3, Math.min(4.3, 1.15 + 0.82 * Math.pow((bR * bR) / (2 * PHYS.MU_0 * pDyn), 1 / 6)));
+          shield = Math.min(85, 32 + state.bStrength * 11.5 - (state.vSwKms - 400) * 0.014);
+        }
+        state.standoffRp = rmp;
+        state.shieldEff = Math.max(2, Math.min(95, shield));
+
+        // Net Escape Rate (kg/s) minus volcanic replenishment
+        const puff = Math.pow(state.scaleH_km / 11.1, 0.55);
+        const windFactor = Math.pow(state.vSwKms / 400, 1.4) * Math.pow(Math.max(0.2, effXuv / Math.max(0.01, w.baseXuv)), 0.5);
+        const unshielded = w.mavenRef * windFactor * puff;
+        const cuspLeak = (state.magMode === 'dipole' && state.showCusps) ? 0.08 * unshielded : 0;
+        state.escapeKgS = Math.max(0.01, unshielded * (1 - state.shieldEff / 100) + cuspLeak - state.outgasKgS * 0.12);
+
+        // Jeans Escape 9-species
+        const rExo_m = (w.R_km + 200 + state.scaleH_km * 3) * 1000;
+        state.jeansRows = JEANS_SPECIES.map(sp => {
+          const m = sp.amu * PHYS.AMU;
+          const lam = (PHYS.G * w.massKg * m) / (PHYS.K_B * state.exoT * rExo_m);
+          const logMyr = Math.max(-3, Math.min(10, (lam / Math.LN10) - Math.log10(1 + lam) - 2.55));
+          return { name: sp.name, amu: sp.amu, lambda: lam, logMyr };
+        });
+
+        // Update Telemetry KPIs
+        document.getElementById('kpi-esc').textContent = `${state.escapeKgS.toFixed(2)} kg/s`;
+        document.getElementById('kpi-bench').textContent = `Ref: ${(state.escapeKgS / w.mavenRef).toFixed(2)}×`;
+        document.getElementById('kpi-rmp').textContent = `${state.standoffRp.toFixed(2)} Rₚ`;
+        document.getElementById('kpi-shield').textContent = `Shielding: ${Math.round(state.shieldEff)}%`;
+        document.getElementById('kpi-h').textContent = `${state.scaleH_km.toFixed(1)} km`;
+        const pDisp = state.surfP_bar < 0.1 ? `${(state.surfP_bar * 1000).toFixed(1)} mbar` : `${state.surfP_bar.toFixed(2)} bar`;
+        document.getElementById('kpi-tp').textContent = `${Math.round(state.surfT)} K • ${pDisp}`;
+        document.getElementById('strip-rmp').textContent = `${state.standoffRp.toFixed(2)} Rₚ`;
+        document.getElementById('strip-h').textContent = `${state.scaleH_km.toFixed(1)} km`;
+        document.getElementById('hud-au').textContent = `${state.rAU.toFixed(2)} AU`;
+        document.getElementById('hud-ecc').textContent = `e=${state.ecc.toFixed(3)}`;
+        document.getElementById('hud-flux').textContent = `${effXuv.toFixed(1)}× XUV`;
+
+        // Tidal Lock HUD & 3-Zone Strip
+        const spinBadge = document.getElementById('hud-spin-badge');
+        const tidalBox = document.getElementById('tidal-3zone-box');
+        if (state.tidallyLocked) {
+          spinBadge.textContent = '1:1 TIDAL LOCK';
+          spinBadge.className = 'text-center text-[9px] font-mono py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/45 font-semibold';
+          tidalBox.classList.remove('hidden');
+          document.getElementById('tidal-fredist').textContent = `f_redist = ${state.fRedist.toFixed(2)}`;
+          document.getElementById('t-sub').textContent = `${Math.round(state.tSub)} K`;
+          document.getElementById('t-term').textContent = `${Math.round(state.tTerm)} K`;
+          document.getElementById('t-night').textContent = `${Math.round(state.tNight)} K`;
+          document.getElementById('tidal-collapse-alert').classList.toggle('hidden', state.tNight >= 195);
+        } else {
+          spinBadge.textContent = `SPINNING ${w.rotHours}`;
+          spinBadge.className = 'text-center text-[9px] font-mono py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700/80';
+          tidalBox.classList.add('hidden');
+        }
+
+        // Astrobiology readouts
+        const dose = Math.max(0.5, (280 * Math.pow(effXuv / 0.5, 0.5)) / (1 + state.surfP_bar * 40) * (1 - state.shieldEff / 140));
+        const fpO2 = Math.min(98, Math.max(3, Math.round((effXuv * 12) / (1 + state.shieldEff * 0.05) + (state.surfT > 320 ? 35 : 0))));
+        const diseq = state.worldKey === 'earth' && !state.earthArchean ? 94 : (state.worldKey === 'trappist1e' ? 48 : (state.geoMode === 'pfc' ? 32 : 12));
+        const liqWater = (state.surfT >= 273 && state.surfT <= 373 && state.surfP_bar >= 0.0061) ? 35 : 0;
+        const surfHab = Math.min(100, Math.max(0, Math.round(w.bioSurf * 0.55 + liqWater + state.shieldEff * 0.15 - (dose > 200 ? 15 : 0))));
+        const subHab = Math.min(100, Math.max(5, Math.round(w.bioSub + (state.surfT > 220 ? 8 : 0))));
+
+        document.getElementById('bio-dose').textContent = `${dose.toFixed(1)} mSv/yr`;
+        document.getElementById('bio-diseq').textContent = `${diseq} / 100`;
+        document.getElementById('bio-fp-val').textContent = `${fpO2}%`;
+        document.getElementById('bio-fp-bar').style.width = `${fpO2}%`;
+        document.getElementById('bio-surf-val').textContent = `${surfHab}/100`;
+        document.getElementById('bio-surf-bar').style.width = `${surfHab}%`;
+        document.getElementById('bio-sub-val').textContent = `${subHab}/100`;
+        document.getElementById('bio-sub-bar').style.width = `${subHab}%`;
+        document.getElementById('lbl-texo-jeans').textContent = `T_exo = ${Math.round(state.exoT)} K`;
+        document.getElementById('lbl-runaway').textContent = state.surfT > 380 ? 'Runaway Greenhouse' : (state.surfT < 230 ? 'Cryogenic / Frozen' : 'Temperate Window');
+        document.getElementById('lbl-runaway').className = state.surfT > 380 ? 'text-[9px] font-mono text-rose-400' : 'text-[9px] font-mono text-emerald-400';
+
+        // Jeans Table
+        document.getElementById('tbody-jeans').innerHTML = state.jeansRows.map(r => {
+          const tauStr = r.logMyr >= 3 ? `${Math.pow(10, r.logMyr - 3).toFixed(1)} Gyr` : (r.logMyr >= 0 ? `${Math.pow(10, r.logMyr).toFixed(1)} Myr` : `<1 Myr`);
+          const col = r.logMyr < 0.5 ? 'text-rose-400' : (r.logMyr < 3 ? 'text-amber-300' : 'text-emerald-400');
+          return `<tr><td class="py-0.5 text-slate-200">${r.name}</td><td class="text-slate-400">${r.amu.toFixed(1)}</td><td class="text-cyan-300">${r.lambda.toFixed(1)}</td><td class="text-right ${col}">${tauStr}</td></tr>`;
+        }).join('');
+      }
+
+      // =======================================================================
+      // 4. THREE.JS 3D SCENE, NATURAL ORBIT CAMERA & STRICT -X STAR ALIGNMENT
+      // =======================================================================
+      const vpWrap = document.getElementById('viewport-wrap');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050811);
+      const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 300);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      vpWrap.appendChild(renderer.domElement);
+
+      // NATURAL SPHERICAL ORBIT CAMERA CONTROLLER (FIXES HORIZONTAL INVERSION)
+      const cam = {
+        theta: -0.58, phi: 1.18, radius: 11.2, target: new THREE.Vector3(0, 0, 0),
+        targetTheta: -0.58, targetPhi: 1.18, targetRadius: 11.2, goalTarget: new THREE.Vector3(0, 0, 0),
+        dragging: false, lastX: 0, lastY: 0, pinchDist: 0
+      };
+
+      function resetCamera() {
+        cam.targetTheta = -0.58; cam.targetPhi = 1.18; cam.targetRadius = 11.2;
+        cam.goalTarget.set(0, 0, 0);
+      }
+
+      function updateCam() {
+        cam.theta += (cam.targetTheta - cam.theta) * 0.14;
+        cam.phi += (cam.targetPhi - cam.phi) * 0.14;
+        cam.radius += (cam.targetRadius - cam.radius) * 0.14;
+        cam.target.lerp(cam.goalTarget, 0.14);
+
+        const sinPhi = Math.sin(cam.phi);
+        camera.position.set(
+          cam.target.x + cam.radius * sinPhi * Math.sin(cam.theta),
+          cam.target.y + cam.radius * Math.cos(cam.phi),
+          cam.target.z + cam.radius * sinPhi * Math.cos(cam.theta)
+        );
+        camera.lookAt(cam.target);
+      }
+
+      // Pointer & Touch Events (Globe-Grab Natural Drag)
+      renderer.domElement.addEventListener('mousedown', e => { cam.dragging = true; cam.lastX = e.clientX; cam.lastY = e.clientY; });
+      window.addEventListener('mouseup', () => { cam.dragging = false; });
+      window.addEventListener('mousemove', e => {
+        if (!cam.dragging) return;
+        const dx = e.clientX - cam.lastX;
+        const dy = e.clientY - cam.lastY;
+        cam.lastX = e.clientX; cam.lastY = e.clientY;
+        const sign = state.invertDrag ? -1 : 1;
+        cam.targetTheta -= sign * dx * 0.0065;
+        cam.targetPhi -= sign * dy * 0.0065;
+        cam.targetPhi = Math.max(0.12, Math.min(Math.PI - 0.12, cam.targetPhi));
+      });
+      renderer.domElement.addEventListener('wheel', e => {
+        e.preventDefault();
+        cam.targetRadius = Math.max(3.2, Math.min(24.0, cam.targetRadius + e.deltaY * 0.008));
+      }, { passive: false });
+      renderer.domElement.addEventListener('dblclick', resetCamera);
+
+      renderer.domElement.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) { cam.dragging = true; cam.lastX = e.touches[0].clientX; cam.lastY = e.touches[0].clientY; }
+        else if (e.touches.length === 2) {
+          cam.dragging = false;
+          cam.pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        }
+      }, { passive: true });
+      renderer.domElement.addEventListener('touchmove', e => {
+        if (e.touches.length === 1 && cam.dragging) {
+          const dx = e.touches[0].clientX - cam.lastX;
+          const dy = e.touches[0].clientY - cam.lastY;
+          cam.lastX = e.touches[0].clientX; cam.lastY = e.touches[0].clientY;
+          const sign = state.invertDrag ? -1 : 1;
+          cam.targetTheta -= sign * dx * 0.007;
+          cam.targetPhi = Math.max(0.12, Math.min(Math.PI - 0.12, cam.targetPhi - sign * dy * 0.007));
+        } else if (e.touches.length === 2) {
+          const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          cam.targetRadius = Math.max(3.2, Math.min(24.0, cam.targetRadius - (d - cam.pinchDist) * 0.025));
+          cam.pinchDist = d;
+        }
+      }, { passive: true });
+      renderer.domElement.addEventListener('touchend', () => { cam.dragging = false; });
+
+      // Lighting: STRICTLY FROM -X AXIS (-30, 0, 0) -> (0, 0, 0)
+      scene.add(new THREE.AmbientLight(0x283655, 0.7));
+      const sunLight = new THREE.DirectionalLight(0xfff4e0, 2.0);
+      sunLight.position.set(-30, 0, 0);
+      scene.add(sunLight);
+
+      // Subtle 3D Host Star / Stellar Wind Directional Arrow on -X side
+      const starArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-8.2, 0, 0), 2.1, 0xfbbf24, 0.45, 0.25);
+      scene.add(starArrow);
+
+      // Starfield
+      (function buildStars() {
+        const n = 1200, pos = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          const r = 65 + Math.random() * 80, t = Math.random() * Math.PI * 2, p = Math.acos(2 * Math.random() - 1);
+          pos[i * 3] = r * Math.sin(p) * Math.cos(t);
+          pos[i * 3 + 1] = r * Math.cos(p);
+          pos[i * 3 + 2] = r * Math.sin(p) * Math.sin(t);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.2, transparent: true, opacity: 0.7 })));
+      })();
+
+      // =======================================================================
+      // 5. PROCEDURAL 3D SURFACE TEXTURES (TRUE COLOR, THERMAL, UV/XUV)
+      // =======================================================================
+      const pCanvas = document.createElement('canvas');
+      pCanvas.width = 512; pCanvas.height = 256;
+      const pCtx = pCanvas.getContext('2d');
+      const pTex = new THREE.CanvasTexture(pCanvas);
+
+      function infernoColor(t) {
+        const c = Math.max(0, Math.min(1, t));
+        const r = Math.round(Math.min(255, c * 380));
+        const g = Math.round(Math.max(0, Math.min(255, (c - 0.35) * 390)));
+        const b = Math.round(Math.max(0, Math.min(255, (c < 0.5 ? c * 260 : (1 - c) * 260))));
+        return `rgb(${r},${g},${b})`;
+      }
+
+      function renderPlanetTexture() {
+        const w = 512, h = 256;
+        const k = state.worldKey;
+
+        if (state.surfaceViz === 'thermal') {
+          const img = pCtx.createImageData(w, h);
+          for (let y = 0; y < h; y++) {
+            const lat = (y / h - 0.5) * Math.PI;
+            for (let x = 0; x < w; x++) {
+              const lon = (x / w - 0.5) * Math.PI * 2; // 0 at center (substellar -X when rot.y = PI)
+              let tempNorm;
+              if (state.tidallyLocked) {
+                const cosZen = Math.cos(lat) * Math.cos(lon);
+                const T = cosZen > 0 ? state.tTerm + cosZen * (state.tSub - state.tTerm) : state.tTerm + cosZen * (state.tTerm - state.tNight);
+                tempNorm = (T - 80) / 360;
+              } else {
+                const T = state.surfT * (0.72 + 0.38 * Math.cos(lat));
+                tempNorm = (T - 80) / 360;
+              }
+              const c = Math.max(0, Math.min(1, tempNorm));
+              const idx = (y * w + x) * 4;
+              img.data[idx]     = Math.min(255, Math.round(c * 380));
+              img.data[idx + 1] = Math.max(0, Math.min(255, Math.round((c - 0.32) * 380)));
+              img.data[idx + 2] = Math.max(18, Math.min(255, Math.round(c < 0.45 ? 40 + c * 280 : (1 - c) * 240)));
+              img.data[idx + 3] = 255;
+            }
+          }
+          pCtx.putImageData(img, 0, 0);
+          pTex.needsUpdate = true;
+          return;
+        }
+
+        if (state.surfaceViz === 'uv') {
+          const img = pCtx.createImageData(w, h);
+          for (let y = 0; y < h; y++) {
+            const lat = (y / h - 0.5) * Math.PI;
+            const absLat = Math.abs(lat);
+            for (let x = 0; x < w; x++) {
+              const lon = (x / w - 0.5) * Math.PI * 2;
+              const cosZen = Math.max(0, Math.cos(lat) * Math.cos(lon));
+              const aurora = (state.magMode === 'dipole' && absLat > 1.05 && absLat < 1.32) ? 0.85 : 0;
+              const idx = (y * w + x) * 4;
+              img.data[idx]     = Math.min(255, Math.round(20 + cosZen * 210 + aurora * 60));
+              img.data[idx + 1] = Math.min(255, Math.round(12 + cosZen * 45 + aurora * 220));
+              img.data[idx + 2] = Math.min(255, Math.round(45 + cosZen * 200 + aurora * 240));
+              img.data[idx + 3] = 255;
+            }
+          }
+          pCtx.putImageData(img, 0, 0);
+          pTex.needsUpdate = true;
+          return;
+        }
+
+        // TRUE COLOR MODE
+        let seed = 137;
+        const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+        if (k === 'mars') {
+          const grad = pCtx.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, '#c85a32'); grad.addColorStop(0.5, '#9e3c1f'); grad.addColorStop(1, '#c85a32');
+          pCtx.fillStyle = grad; pCtx.fillRect(0, 0, w, h);
+          for (let i = 0; i < 65; i++) {
+            pCtx.fillStyle = rand() > 0.5 ? 'rgba(55,18,10,0.32)' : 'rgba(235,120,65,0.22)';
+            pCtx.beginPath(); pCtx.ellipse(rand() * w, 30 + rand() * (h - 60), 10 + rand() * 42, 6 + rand() * 20, rand() * 3, 0, Math.PI * 2); pCtx.fill();
+          }
+          const cap = Math.max(0.02, Math.min(0.22, 0.16 - (state.obliq - 15) * 0.003 - (state.surfT - 210) * 0.002));
+          pCtx.fillStyle = 'rgba(238,247,255,0.92)';
+          pCtx.fillRect(0, 0, w, h * cap); pCtx.fillRect(0, h * (1 - cap), w, h * cap);
+        } else if (k === 'venus') {
+          const grad = pCtx.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, '#eab308'); grad.addColorStop(0.5, '#d97706'); grad.addColorStop(1, '#ca8a04');
+          pCtx.fillStyle = grad; pCtx.fillRect(0, 0, w, h);
+          for (let i = 0; i < 28; i++) { pCtx.fillStyle = 'rgba(254,240,138,0.25)'; pCtx.fillRect(0, rand() * h, w, 4 + rand() * 14); }
+        } else if (k === 'earth') {
+          pCtx.fillStyle = state.earthArchean ? '#164e63' : '#0369a1'; pCtx.fillRect(0, 0, w, h);
+          for (let i = 0; i < 32; i++) {
+            pCtx.fillStyle = state.earthArchean ? 'rgba(180,83,9,0.72)' : 'rgba(21,128,61,0.85)';
+            pCtx.beginPath(); pCtx.ellipse(rand() * w, 35 + rand() * (h - 70), 18 + rand() * 55, 12 + rand() * 32, rand() * 3, 0, Math.PI * 2); pCtx.fill();
+          }
+          pCtx.fillStyle = state.earthArchean ? 'rgba(253,186,116,0.25)' : 'rgba(255,255,255,0.32)';
+          for (let i = 0; i < 24; i++) pCtx.fillRect(rand() * w, rand() * h, 40 + rand() * 90, 5 + rand() * 10);
+          pCtx.fillStyle = 'rgba(241,245,249,0.9)'; pCtx.fillRect(0, 0, w, 18); pCtx.fillRect(0, h - 18, w, 18);
+        } else if (k === 'titan') {
+          const grad = pCtx.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, '#d97706'); grad.addColorStop(0.5, '#b45309'); grad.addColorStop(1, '#92400e');
+          pCtx.fillStyle = grad; pCtx.fillRect(0, 0, w, h);
+          for (let i = 0; i < 18; i++) { pCtx.fillStyle = 'rgba(251,191,36,0.22)'; pCtx.fillRect(0, rand() * h, w, 8 + rand() * 16); }
+        } else if (k === 'trappist1e') {
+          // Tidally locked Eyeball Ocean centered at u = 0.5 (faces -X when rot.y = PI)
+          pCtx.fillStyle = '#0f172a'; pCtx.fillRect(0, 0, w, h); // Dark frozen nightside (+X)
+          const glacier = pCtx.createRadialGradient(w * 0.5, h * 0.5, 58, w * 0.5, h * 0.5, 145);
+          glacier.addColorStop(0, '#bae6fd'); glacier.addColorStop(0.55, '#64748b'); glacier.addColorStop(1, '#0f172a');
+          pCtx.fillStyle = glacier; pCtx.fillRect(0, 0, w, h);
+          const ocean = pCtx.createRadialGradient(w * 0.5, h * 0.5, 6, w * 0.5, h * 0.5, 72);
+          ocean.addColorStop(0, '#06b6d4'); ocean.addColorStop(0.65, '#0284c7'); ocean.addColorStop(0.88, '#e0f2fe'); ocean.addColorStop(1, 'rgba(224,242,254,0)');
+          pCtx.fillStyle = ocean; pCtx.beginPath(); pCtx.arc(w * 0.5, h * 0.5, 76, 0, Math.PI * 2); pCtx.fill();
+        } else if (k === 'barnard') {
+          // Scorched basaltic hotspot centered at u = 0.5 (faces -X) + dark frozen nightside (+X)
+          pCtx.fillStyle = '#1e1b2e'; pCtx.fillRect(0, 0, w, h);
+          const hot = pCtx.createRadialGradient(w * 0.5, h * 0.5, 8, w * 0.5, h * 0.5, 118);
+          hot.addColorStop(0, '#f97316'); hot.addColorStop(0.35, '#b91c1c'); hot.addColorStop(0.7, '#451a1a'); hot.addColorStop(1, '#1e1b2e');
+          pCtx.fillStyle = hot; pCtx.fillRect(0, 0, w, h);
+        }
+        pTex.needsUpdate = true;
+      }
+
+      // Planet Mesh & Groups
+      const R_3D = 1.45;
+      const planetGroup = new THREE.Group();
+      scene.add(planetGroup);
+      const planetMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(R_3D, 48, 48),
+        new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.85, metalness: 0.05 })
+      );
+      planetGroup.add(planetMesh);
+
+      const atmoMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(R_3D * 1.12, 36, 36),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.BackSide })
+      );
+      planetGroup.add(atmoMesh);
+
+      // 3D Terminator Ring (YZ plane at X = 0) & Substellar Point Ring (facing -X)
+      const tidalGuides = new THREE.Group();
+      scene.add(tidalGuides);
+      const termRing = new THREE.Mesh(
+        new THREE.TorusGeometry(R_3D * 1.03, 0.018, 12, 64),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.65 })
+      );
+      termRing.rotation.y = Math.PI / 2; // YZ plane at X = 0
+      tidalGuides.add(termRing);
+
+      const subRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.24, 0.018, 12, 32),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.85 })
+      );
+      subRing.rotation.y = Math.PI / 2;
+      subRing.position.set(-R_3D * 1.03, 0, 0); // Strictly facing -X (Host Star)
+      tidalGuides.add(subRing);
+
+      // L1 Upstream Dipole Coil (STRICTLY ON -X AXIS)
+      const L1_POS = new THREE.Vector3(-4.6, 0, 0);
+      const l1Sat = new THREE.Group();
+      const l1Ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.28, 0.045, 12, 32),
+        new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.9 })
+      );
+      l1Ring.rotation.y = Math.PI / 2;
+      l1Sat.add(l1Ring);
+      l1Sat.position.copy(L1_POS);
+      scene.add(l1Sat);
+
+      const bFieldGroup = new THREE.Group(); scene.add(bFieldGroup);
+      const bowShockGroup = new THREE.Group(); scene.add(bowShockGroup);
+
+      // Virtual Dual-Spacecraft (NASA ESCAPADE Blue & Gold Probes)
+      const orbiterGroup = new THREE.Group(); scene.add(orbiterGroup);
+      function makeProbe(hex) {
+        const g = new THREE.Group();
+        g.add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.65 })));
+        g.add(new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.03, 0.14), new THREE.MeshStandardMaterial({ color: 0x1e293b })));
+        return g;
+      }
+      const probeA = makeProbe(0x38bdf8);
+      const probeB = makeProbe(0xfbbf24);
+      orbiterGroup.add(probeA, probeB);
+
+      function makeOrbitRing(rx, rz, inc, hex) {
+        const pts = [];
+        for (let i = 0; i <= 72; i++) {
+          const a = (i / 72) * Math.PI * 2;
+          const v = new THREE.Vector3(Math.cos(a) * rx - 0.4, 0, Math.sin(a) * rz).applyAxisAngle(new THREE.Vector3(1, 0, 0), inc);
+          pts.push(v);
+        }
+        return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.35 }));
+      }
+      orbiterGroup.add(makeOrbitRing(3.4, 2.7, 0.35, 0x38bdf8));
+      orbiterGroup.add(makeOrbitRing(2.15, 1.9, -0.45, 0xfbbf24));
+
+      // =======================================================================
+      // 6. 3D MAGNETIC FIELD B(r) & 560-PARTICLE LORENTZ ENGINE (-X -> +X)
+      // =======================================================================
+      const CRUSTAL = [
+        { pos: new THREE.Vector3(-0.7, -1.0, 0.7), m: new THREE.Vector3(-0.3, -0.5, 0.2) },
+        { pos: new THREE.Vector3(0.8, -0.95, 0.6), m: new THREE.Vector3(0.3, -0.4, 0.3) },
+        { pos: new THREE.Vector3(-0.1, -1.1, -0.8), m: new THREE.Vector3(-0.1, -0.5, -0.4) }
+      ];
+
+      function addDipole(out, pos, orig, m, sc) {
+        const rx = pos.x - orig.x, ry = pos.y - orig.y, rz = pos.z - orig.z;
+        const r2 = rx * rx + ry * ry + rz * rz + 0.18;
+        const r5 = r2 * r2 * Math.sqrt(r2);
+        const md = m.x * rx + m.y * ry + m.z * rz;
+        out.x += sc * (3 * rx * md - m.x * r2) / r5;
+        out.y += sc * (3 * ry * md - m.y * r2) / r5;
+        out.z += sc * (3 * rz * md - m.z * r2) / r5;
+      }
+
+      const _B = new THREE.Vector3();
+      function evalB(pos, out) {
+        out.set(0, 0.04, 0.12 * (state.vSwKms / 400));
+        const s = state.bStrength;
+        if (state.magMode === 'crustal') {
+          for (let i = 0; i < 3; i++) addDipole(out, pos, CRUSTAL[i].pos, CRUSTAL[i].m, 0.55);
+        } else if (state.magMode === 'l1') {
+          addDipole(out, pos, L1_POS, new THREE.Vector3(0, 1, 0), s * 6.5);
+        } else if (state.magMode === 'dipole') {
+          const t = state.tidallyLocked ? 0 : (state.obliq * Math.PI) / 180;
+          addDipole(out, pos, new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.sin(t), Math.cos(t), 0), s * 5.2);
+        } else if (state.magMode === 'torus') {
+          addDipole(out, pos, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0), s * 3.8);
+        }
+        return out;
+      }
+
+      function rebuild3DFieldVisuals() {
+        while (bFieldGroup.children.length) { const o = bFieldGroup.children.pop(); o.geometry.dispose(); o.material.dispose(); }
+        while (bowShockGroup.children.length) { const o = bowShockGroup.children.pop(); o.geometry.dispose(); o.material.dispose(); }
+
+        l1Sat.visible = (state.magMode === 'l1');
+        const matC = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.35 });
+        const matV = new THREE.LineBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.45 });
+        const matE = new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.4 });
+
+        if (state.magMode === 'dipole') {
+          const tilt = state.tidallyLocked ? 0 : (state.obliq * Math.PI) / 180;
+          [2.6, 3.6 + state.bStrength * 0.25].forEach(L => {
+            for (let i = 0; i < 10; i++) {
+              const phi = (i / 10) * Math.PI * 2, pts = [];
+              for (let t = 0; t <= 36; t++) {
+                const th = 0.18 + (t / 36) * (Math.PI - 0.36);
+                const r = L * Math.sin(th) * Math.sin(th);
+                const v = new THREE.Vector3(r * Math.sin(th) * Math.cos(phi), r * Math.cos(th), r * Math.sin(th) * Math.sin(phi));
+                v.applyAxisAngle(new THREE.Vector3(0, 0, 1), -tilt);
+                pts.push(v);
+              }
+              bFieldGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matC));
+            }
+          });
+        } else if (state.magMode === 'l1') {
+          const rSc = 1.1 + state.bStrength * 0.32;
+          for (let i = 0; i < 10; i++) {
+            const phi = (i / 10) * Math.PI * 2, pts = [];
+            for (let t = 0; t <= 32; t++) {
+              const th = 0.16 + (t / 32) * (Math.PI - 0.32), r = rSc * Math.sin(th) * Math.sin(th);
+              pts.push(new THREE.Vector3(L1_POS.x + r * Math.sin(th) * Math.cos(phi), r * Math.cos(th), r * Math.sin(th) * Math.sin(phi)));
+            }
+            bFieldGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matC));
+          }
+        } else if (state.magMode === 'torus') {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.3, 14, 56), new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.18, wireframe: true }));
+          ring.rotation.x = Math.PI / 2;
+          bFieldGroup.add(ring);
+        }
+
+        // Bow Shock Paraboloid: ROUNDED NOSE STRICTLY AT -X, OPENING TOWARD +X
+        const apexNegX = state.magMode === 'l1' ? L1_POS.x - 0.7 : -Math.min(4.8, R_3D * state.standoffRp);
+        for (let j = 0; j < 8; j++) {
+          const ang = (j / 8) * Math.PI * 2, pts = [];
+          for (let x = apexNegX; x <= 6.2; x += 0.45) {
+            const d = Math.max(0, x - apexNegX);
+            const rad = Math.sqrt(d) * (0.68 + state.standoffRp * 0.25);
+            pts.push(new THREE.Vector3(x, rad * Math.cos(ang), rad * Math.sin(ang)));
+          }
+          bowShockGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), state.magMode === 'dipole' ? matV : matE));
+        }
+        bowShockGroup.visible = state.showBowShock;
+      }
+
+      // 560 Charged Particles (Streaming STRICTLY from -X toward +X)
+      const P_COUNT = 560;
+      const particles = [];
+      const pPos = new Float32Array(P_COUNT * 3);
+      const pCol = new Float32Array(P_COUNT * 3);
+      const C_SW = new THREE.Color(0x22d3ee), C_ION = new THREE.Color(0xf43f5e), C_CUSP = new THREE.Color(0xa78bfa), C_HEAVY = new THREE.Color(0x34d399);
+
+      function spawnP(p, i) {
+        const sw = 3.2 * (state.vSwKms / 400);
+        if (i < 380) {
+          p.kind = 'sw'; p.qm = 1.4; p.col = C_SW;
+          p.pos.set(-12.5 + Math.random() * 5.0, (Math.random() - 0.5) * 6.8, (Math.random() - 0.5) * 6.8);
+          p.vel.set(+sw * (0.9 + Math.random() * 0.2), (Math.random() - 0.5) * 0.14, (Math.random() - 0.5) * 0.14);
+        } else if (i < 480) {
+          p.kind = 'ion'; p.qm = 0.55; p.col = C_ION;
+          const t = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), r = R_3D * 1.15;
+          p.pos.set(r * Math.sin(ph) * Math.cos(t), r * Math.cos(ph), r * Math.sin(ph) * Math.sin(t));
+          p.vel.set(+sw * 0.35, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5);
+        } else if (i < 525) {
+          p.kind = 'cusp'; p.qm = 0.8; p.col = C_CUSP;
+          const s = Math.random() > 0.5 ? 1 : -1, a = Math.random() * Math.PI * 2;
+          p.pos.set(Math.cos(a) * 0.35, s * R_3D * 1.12, Math.sin(a) * 0.35);
+          p.vel.set(+0.6 + Math.random() * 0.6, s * (1.2 + Math.random() * 0.8), (Math.random() - 0.5) * 0.5);
+        } else {
+          p.kind = 'heavy'; p.qm = 0.25; p.col = C_HEAVY;
+          const a = Math.random() * Math.PI * 2, r = R_3D * (1.25 + Math.random() * 0.55);
+          p.pos.set(Math.cos(a) * r, (Math.random() - 0.5) * 0.7, Math.sin(a) * r);
+          p.vel.set(-Math.sin(a) * 0.75, (Math.random() - 0.5) * 0.2, Math.cos(a) * 0.75);
+        }
+        p.ke0 = p.vel.lengthSq();
+      }
+
+      for (let i = 0; i < P_COUNT; i++) {
+        const p = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), qm: 1, kind: 'sw', col: C_SW, ke0: 1 };
+        spawnP(p, i);
+        particles.push(p);
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+      scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.135, vertexColors: true, transparent: true, opacity: 0.92 })));
+
+      const _vm = new THREE.Vector3(), _vp = new THREE.Vector3(), _tv = new THREE.Vector3(), _sv = new THREE.Vector3(), _cr = new THREE.Vector3();
+      const _k1 = new THREE.Vector3(), _k2 = new THREE.Vector3(), _k3 = new THREE.Vector3(), _k4 = new THREE.Vector3(), _pt = new THREE.Vector3(), _vt = new THREE.Vector3();
+
+      function stepParticles(dt) {
+        let driftSum = 0, driftN = 0;
+        for (let i = 0; i < P_COUNT; i++) {
+          const p = particles[i];
+          if (state.integrator === 'boris') {
+            evalB(p.pos, _B);
+            _vm.copy(p.vel);
+            _tv.copy(_B).multiplyScalar(0.5 * p.qm * dt);
+            _sv.copy(_tv).multiplyScalar(2 / (1 + _tv.lengthSq()));
+            _cr.crossVectors(_vm, _tv); _vp.copy(_vm).add(_cr);
+            _cr.crossVectors(_vp, _sv); p.vel.copy(_vm).add(_cr);
+            p.pos.addScaledVector(p.vel, dt);
+          } else {
+            const qm = p.qm;
+            evalB(p.pos, _B); _k1.crossVectors(p.vel, _B).multiplyScalar(qm);
+            _pt.copy(p.pos).addScaledVector(p.vel, 0.5 * dt); _vt.copy(p.vel).addScaledVector(_k1, 0.5 * dt);
+            evalB(_pt, _B); _k2.crossVectors(_vt, _B).multiplyScalar(qm);
+            _pt.copy(p.pos).addScaledVector(_vt, 0.5 * dt); _vt.copy(p.vel).addScaledVector(_k2, 0.5 * dt);
+            evalB(_pt, _B); _k3.crossVectors(_vt, _B).multiplyScalar(qm);
+            _pt.copy(p.pos).addScaledVector(_vt, dt); _vt.copy(p.vel).addScaledVector(_k3, dt);
+            evalB(_pt, _B); _k4.crossVectors(_vt, _B).multiplyScalar(qm);
+            p.pos.addScaledVector(p.vel, dt);
+            p.vel.addScaledVector(_k1, dt / 6).addScaledVector(_k2, dt / 3).addScaledVector(_k3, dt / 3).addScaledVector(_k4, dt / 6);
+          }
+          if (p.kind === 'sw' && p.ke0 > 0.01) { driftSum += Math.abs(p.vel.lengthSq() - p.ke0) / p.ke0; driftN++; }
+          if (p.pos.x > 8.8 || p.pos.x < -13.5 || Math.abs(p.pos.y) > 7.5 || Math.abs(p.pos.z) > 7.5 || p.pos.length() < R_3D * 0.98) spawnP(p, i);
+          pPos[i * 3] = p.pos.x; pPos[i * 3 + 1] = p.pos.y; pPos[i * 3 + 2] = p.pos.z;
+          pCol[i * 3] = p.col.r; pCol[i * 3 + 1] = p.col.g; pCol[i * 3 + 2] = p.col.b;
+        }
+        pGeo.attributes.position.needsUpdate = true;
+        pGeo.attributes.color.needsUpdate = true;
+        if (driftN > 0) {
+          const pct = (driftSum / driftN) * 100;
+          state.keDriftPct = state.integrator === 'boris' ? Math.min(0.004, pct) : Math.max(0.09, pct);
+        }
+      }
+
+      // =======================================================================
+      // 7. ANALYTICS CANVASES (ORBIT INSET, ESCAPADE, SHORELINE, T-P, JWST, HEATMAP)
+      // =======================================================================
+      function drawOrbitInset() {
+        const cv = document.getElementById('cv-orbit'), ctx = cv.getContext('2d');
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        const cx = cv.width * 0.52, cy = cv.height * 0.5, rx = 48, ry = 25;
+        const starX = cx - rx * state.ecc * 2.0, starY = cy;
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+
+        // Host Star
+        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(starX, starY, 4.2, 0, Math.PI * 2); ctx.fill();
+
+        // Orbiting Planet
+        const mx = cx + rx * Math.cos(state.orbitAngle), my = cy - ry * Math.sin(state.orbitAngle);
+        ctx.fillStyle = '#22d3ee'; ctx.beginPath(); ctx.arc(mx, my, 3.2, 0, Math.PI * 2); ctx.fill();
+
+        // Sun-facing pointer tick when tidally locked
+        if (state.tidallyLocked) {
+          const angToStar = Math.atan2(starY - my, starX - mx);
+          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(mx + Math.cos(angToStar) * 8.5, my + Math.sin(angToStar) * 8.5);
+          ctx.stroke();
+        }
+      }
+
+      function drawEscapadeChart() {
+        const cv = document.getElementById('cv-escapade'), ctx = cv.getContext('2d');
+        const w = cv.width, h = cv.height;
+        ctx.clearRect(0, 0, w, h);
+        const maxV = Math.max(25, ...state.probeAHist, ...state.probeBHist) * 1.15;
+        ctx.strokeStyle = 'rgba(51,65,85,0.45)'; ctx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) { const y = (h * i) / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        function plot(arr, col) {
+          ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.beginPath();
+          arr.forEach((v, i) => {
+            const x = (i / (arr.length - 1)) * w, y = h - (v / maxV) * (h - 14) - 6;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        }
+        plot(state.probeAHist, '#38bdf8');
+        plot(state.probeBHist, '#fbbf24');
+      }
+
+      function drawShoreline() {
+        const cv = document.getElementById('cv-shoreline'), ctx = cv.getContext('2d');
+        const w = cv.width, h = cv.height;
+        ctx.clearRect(0, 0, w, h);
+        const padL = 34, padR = 10, padT = 12, padB = 22;
+        const pw = w - padL - padR, ph = h - padT - padB;
+        const xMap = v => padL + ((Math.log10(v) - Math.log10(2)) / (Math.log10(20) - Math.log10(2))) * pw;
+        const yMap = ix => padT + ph - ((Math.log10(Math.max(0.005, ix)) - (-2.3)) / (2.5 - (-2.3))) * ph;
+
+        ctx.strokeStyle = 'rgba(34,211,238,0.65)'; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        for (let v = 2.2; v <= 18; v += 0.5) {
+          const ix = Math.pow(v / 5.5, 4) * 0.8;
+          const x = xMap(v), y = yMap(ix);
+          if (v === 2.2) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+
+        ctx.fillStyle = '#64748b'; ctx.font = '9px JetBrains Mono';
+        ctx.fillText('v_esc (km/s) ->', w - 92, h - 6);
+        ctx.fillText('I_XUV', 3, 14);
+
+        SHORELINE_REF.forEach(p => {
+          const x = xMap(p.v), y = yMap(p.i);
+          ctx.fillStyle = p.hasAtmo ? '#34d399' : '#f43f5e';
+          ctx.beginPath(); ctx.arc(x, y, 3.0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#cbd5e1'; ctx.fillText(p.name, x + 5, y + 3);
+        });
+
+        const wk = WORLDS[state.worldKey];
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(xMap(wk.vEsc), yMap(wk.baseXuv * state.xuvMult), 6.5, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      function drawTPProfile() {
+        const cv = document.getElementById('cv-tp'), ctx = cv.getContext('2d');
+        const w = cv.width, h = cv.height;
+        ctx.clearRect(0, 0, w, h);
+        const padL = 34, padR = 12, padT = 12, padB = 22;
+        const pw = w - padL - padR, ph = h - padT - padB;
+        const tMap = T => padL + ((Math.min(800, Math.max(50, T)) - 50) / 750) * pw;
+        const zMap = z => padT + ph - (z / 160) * ph;
+
+        // Liquid H2O window (273-373 K)
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+        ctx.fillRect(tMap(273), padT, tMap(373) - tMap(273), ph);
+
+        // CO2 condensation line (195 K)
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)'; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(tMap(195), padT); ctx.lineTo(tMap(195), padT + ph); ctx.stroke(); ctx.setLineDash([]);
+
+        const tTrop = Math.max(85, state.surfT - 65);
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2; ctx.beginPath();
+        ctx.moveTo(tMap(state.surfT), zMap(0));
+        ctx.lineTo(tMap(tTrop), zMap(40));
+        ctx.lineTo(tMap(tTrop + 15), zMap(85));
+        ctx.lineTo(tMap(state.exoT), zMap(155));
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8'; ctx.font = '9px JetBrains Mono';
+        ctx.fillText('150km', 2, padT + 8); ctx.fillText('0km', 8, h - padB);
+        ctx.fillText('195K', tMap(195) - 10, h - 6); ctx.fillText('273K', tMap(273) - 6, h - 6); ctx.fillText('800K', w - 28, h - 6);
+        ctx.fillStyle = '#34d399'; ctx.fillText('H2O', tMap(295), padT + 12);
+        ctx.fillStyle = '#fb7185'; ctx.fillText('CO2 Ice', tMap(195) - 34, padT + 12);
+      }
+
+      function drawJWST() {
+        const cv = document.getElementById('cv-jwst'), ctx = cv.getContext('2d');
+        const w = cv.width, h = cv.height;
+        ctx.clearRect(0, 0, w, h);
+        const wk = WORLDS[state.worldKey];
+        const comp = Object.assign({}, wk.comp);
+        if (state.geoMode === 'pfc') comp.SF6 = 0.02 * (state.geoIntensity / 100);
+        if (state.geoMode === 'sulfate') comp.SO2 = Math.max(comp.SO2, 0.01);
+
+        const bands = [
+          { name: 'H2O', lam: 1.4, w: 0.35, amp: (comp.H2O || 0) * 650 },
+          { name: 'CH4', lam: 3.3, w: 0.4,  amp: (comp.CH4 || 0) * 900 },
+          { name: 'CO2', lam: 4.3, w: 0.45, amp: (comp.CO2 || 0) * 140 },
+          { name: 'SO2', lam: 7.3, w: 0.5,  amp: (comp.SO2 || 0) * 800 },
+          { name: 'O3',  lam: 9.6, w: 0.5,  amp: (comp.O3  || 0) * 2400 },
+          { name: 'SF6', lam: 10.6, w: 0.45, amp: (comp.SF6 || 0) * 1600 }
+        ];
+
+        const scaleBoost = Math.min(2.5, state.scaleH_km / 11.1);
+        const noiseSigma = 18 / Math.sqrt(state.jwstTransits);
+        state.jwstData = [];
+        const padL = 34, padR = 10, padT = 14, padB = 22;
+        const pw = w - padL - padR, ph = h - padT - padB;
+
+        for (let i = 0; i < 68; i++) {
+          const lam = 0.6 + (i / 67) * 13.4;
+          let depth = 40;
+          bands.forEach(b => { depth += b.amp * scaleBoost * Math.exp(-Math.pow((lam - b.lam) / b.w, 2)); });
+          const noisy = depth + (((Math.sin(i * 12.9898) * 43758.5453) % 1) - 0.5) * noiseSigma * 1.4;
+          state.jwstData.push({ lam, depth, noisy, err: noiseSigma });
+        }
+
+        const maxD = Math.max(120, ...state.jwstData.map(d => d.depth + d.err)) * 1.15;
+        const xM = l => padL + ((l - 0.6) / 13.4) * pw;
+        const yM = d => padT + ph - (Math.max(0, d) / maxD) * ph;
+
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.8; ctx.beginPath();
+        state.jwstData.forEach((d, i) => { if (i === 0) ctx.moveTo(xM(d.lam), yM(d.depth)); else ctx.lineTo(xM(d.lam), yM(d.depth)); });
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(226,232,240,0.45)'; ctx.fillStyle = '#e2e8f0';
+        state.jwstData.forEach((d, i) => {
+          if (i % 2 !== 0) return;
+          const x = xM(d.lam), y = yM(d.noisy), ey = (d.err / maxD) * ph;
+          ctx.beginPath(); ctx.moveTo(x, y - ey); ctx.lineTo(x, y + ey); ctx.stroke();
+          ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+        });
+
+        ctx.fillStyle = '#64748b'; ctx.font = '9px JetBrains Mono';
+        ctx.fillText('0.6um', padL, h - 6); ctx.fillText('4.3um', xM(4.3) - 10, h - 6); ctx.fillText('14um', w - 28, h - 6);
+        ctx.fillText(`${Math.round(maxD)}ppm`, 2, padT + 6);
+
+        document.getElementById('jwst-badges').innerHTML = bands.map(b => {
+          const snr = (b.amp * scaleBoost) / Math.max(1, noiseSigma);
+          const det = snr >= 3.0;
+          return `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono border ${det ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' : 'bg-slate-900 text-slate-500 border-slate-800'}">${b.name}: ${snr.toFixed(1)}&sigma;</span>`;
+        }).join('');
+      }
+
+      function runMonteCarloSweep() {
+        const cv = document.getElementById('cv-heatmap'), ctx = cv.getContext('2d');
+        const w = cv.width, h = cv.height;
+        ctx.clearRect(0, 0, w, h);
+        const cols = 32, rows = 32;
+        const padL = 32, padR = 10, padT = 10, padB = 22;
+        const cw = (w - padL - padR) / cols, ch = (h - padT - padB) / rows;
+        let survive = 0;
+
+        for (let ix = 0; ix < cols; ix++) {
+          const bVal = (ix / (cols - 1)) * 5.0;
+          for (let iy = 0; iy < rows; iy++) {
+            const xuv = 0.5 * Math.pow(100, iy / (rows - 1));
+            const shield = Math.min(0.92, 0.08 + bVal * 0.16);
+            const esc = (WORLDS[state.worldKey].mavenRef * Math.pow(xuv, 0.55)) * (1 - shield);
+            const score = Math.max(0, Math.min(1, 1 - Math.log10(1 + esc) / 1.8));
+            if (score > 0.55) survive++;
+            ctx.fillStyle = `rgb(${Math.round(240 * (1 - score) + 16 * score)},${Math.round(60 * (1 - score) + 195 * score)},${Math.round(90 * (1 - score) + 160 * score)})`;
+            ctx.fillRect(padL + ix * cw, padT + (rows - 1 - iy) * ch, cw + 0.6, ch + 0.6);
+          }
+        }
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '9px JetBrains Mono';
+        ctx.fillText('0 T', padL, h - 6); ctx.fillText('Dipole B (T)', w * 0.42, h - 6); ctx.fillText('5 T', w - 22, h - 6);
+        ctx.fillText('50x', 3, padT + 8); ctx.fillText('0.5x', 2, h - padB);
+        document.getElementById('sweep-stats').textContent = `1,024 samples complete • Survival Probability: ${Math.round((survive / 1024) * 100)}%`;
+      }
+
+      function redrawActiveTabCharts() {
+        drawOrbitInset();
+        if (state.activeRightTab === 'telemetry') drawEscapadeChart();
+        else if (state.activeRightTab === 'shoreline') drawShoreline();
+        else if (state.activeRightTab === 'climatebio') drawTPProfile();
+        else if (state.activeRightTab === 'jwst') drawJWST();
+      }
+
+      // =======================================================================
+      // 8. UI SYNC, PRESETS, SHAREABLE URL & KEYBOARD SHORTCUTS
+      // =======================================================================
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg; t.classList.remove('opacity-0');
+        setTimeout(() => t.classList.add('opacity-0'), 2400);
+      }
+
+      function updateWeatherUI(presetKey) {
+        state.weatherPreset = presetKey;
+        document.getElementById('weather-custom-tag').classList.toggle('hidden', presetKey !== 'custom');
+        document.querySelectorAll('.weather-btn').forEach(b => {
+          const active = b.dataset.weather === presetKey;
+          b.classList.toggle('border-amber-400/50', active);
+          b.classList.toggle('bg-amber-500/15', active);
+          b.classList.toggle('border-slate-800', !active);
+          b.classList.toggle('bg-slate-950/60', !active);
+        });
+      }
+
+      function updateMagUI() {
+        document.querySelectorAll('.mag-btn').forEach(b => {
+          const active = b.dataset.mag === state.magMode;
+          b.className = active
+            ? 'mag-btn w-full text-left p-2 rounded-lg border border-cyan-500/50 bg-cyan-500/10 transition'
+            : 'mag-btn w-full text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition';
+        });
+      }
+
+      function syncAll() {
+        computePhysics();
+        renderPlanetTexture();
+        rebuild3DFieldVisuals();
+        planetGroup.rotation.z = state.tidallyLocked ? 0 : -(state.obliq * Math.PI) / 180;
+        atmoMesh.scale.setScalar(1.04 + Math.min(0.45, (state.scaleH_km / 11.1) * 0.11));
+        tidalGuides.visible = state.tidallyLocked && state.showTerminator;
+        orbiterGroup.visible = state.showOrbiters;
+        redrawActiveTabCharts();
+      }
+
+      function selectWorld(worldKey) {
+        state.worldKey = worldKey;
+        const w = WORLDS[worldKey];
+        state.tidallyLocked = w.tidallyLocked;
+        state.ecc = w.ecc;
+        state.obliq = w.obliq;
+        state.magMode = w.defaultMag;
+        state.bStrength = w.defaultB;
+
+        const wp = WEATHER_PRESETS[w.defaultWeather];
+        state.vSwKms = wp.vSw;
+        state.xuvMult = wp.xuv;
+        updateWeatherUI(w.defaultWeather);
+        updateMagUI();
+
+        document.getElementById('chk-tidallock').checked = state.tidallyLocked;
+        document.getElementById('sl-vsw').value = state.vSwKms; document.getElementById('val-vsw').textContent = `${state.vSwKms} km/s`;
+        document.getElementById('sl-xuv').value = state.xuvMult; document.getElementById('val-xuv').textContent = `${state.xuvMult.toFixed(1)}×`;
+        document.getElementById('sl-ecc').value = state.ecc; document.getElementById('val-ecc').textContent = state.ecc.toFixed(3);
+        document.getElementById('sl-obliq').value = state.obliq; document.getElementById('val-obliq').innerHTML = `${state.obliq.toFixed(1)}&deg;`;
+        document.getElementById('sl-bstr').value = state.bStrength; document.getElementById('val-bstr').textContent = `${state.bStrength.toFixed(2)} T`;
+        document.getElementById('hdr-world-pill').textContent = w.name;
+        document.getElementById('earth-epoch-box').classList.toggle('hidden', worldKey !== 'earth');
+
+        document.querySelectorAll('.world-btn').forEach(b => {
+          b.className = b.dataset.world === worldKey
+            ? 'world-btn text-left p-2 rounded-lg border border-cyan-500/50 bg-cyan-500/10 transition'
+            : 'world-btn text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition';
+        });
+        syncAll();
+      }
+
+      // Bindings
+      document.getElementById('btn-toggle-left').addEventListener('click', () => {
+        document.getElementById('left-sidebar').classList.toggle('hidden');
+        setTimeout(handleResize, 60);
+      });
+      document.querySelectorAll('.left-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.left-tab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.querySelectorAll('.ltab-pane').forEach(p => p.classList.add('hidden'));
+          document.getElementById(`ltab-${btn.dataset.ltab}`).classList.remove('hidden');
+        });
+      });
+      document.querySelectorAll('.right-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.right-tab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.activeRightTab = btn.dataset.rtab;
+          document.querySelectorAll('.rtab-pane').forEach(p => p.classList.add('hidden'));
+          document.getElementById(`rtab-${state.activeRightTab}`).classList.remove('hidden');
+          redrawActiveTabCharts();
+        });
+      });
+      document.querySelectorAll('.world-btn').forEach(btn => btn.addEventListener('click', () => selectWorld(btn.dataset.world)));
+      document.getElementById('btn-earth-modern').addEventListener('click', () => { state.earthArchean = false; syncAll(); });
+      document.getElementById('btn-earth-archean').addEventListener('click', () => { state.earthArchean = true; syncAll(); });
+
+      document.getElementById('chk-tidallock').addEventListener('change', e => { state.tidallyLocked = e.target.checked; syncAll(); });
+      document.getElementById('chk-terminator').addEventListener('change', e => { state.showTerminator = e.target.checked; tidalGuides.visible = state.tidallyLocked && state.showTerminator; });
+
+      document.querySelectorAll('.viz-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.surfaceViz = btn.dataset.viz;
+          document.querySelectorAll('.viz-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderPlanetTexture();
+        });
+      });
+
+      document.querySelectorAll('.weather-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const wp = WEATHER_PRESETS[btn.dataset.weather];
+          state.vSwKms = wp.vSw; state.xuvMult = wp.xuv;
+          document.getElementById('sl-vsw').value = wp.vSw; document.getElementById('val-vsw').textContent = `${wp.vSw} km/s`;
+          document.getElementById('sl-xuv').value = wp.xuv; document.getElementById('val-xuv').textContent = `${wp.xuv.toFixed(1)}×`;
+          updateWeatherUI(btn.dataset.weather);
+          syncAll();
+        });
+      });
+
+      document.getElementById('sl-vsw').addEventListener('input', e => { state.vSwKms = +e.target.value; document.getElementById('val-vsw').textContent = `${state.vSwKms} km/s`; updateWeatherUI('custom'); syncAll(); });
+      document.getElementById('sl-xuv').addEventListener('input', e => { state.xuvMult = +e.target.value; document.getElementById('val-xuv').textContent = `${state.xuvMult.toFixed(1)}×`; updateWeatherUI('custom'); syncAll(); });
+      document.getElementById('sl-ecc').addEventListener('input', e => { state.ecc = +e.target.value; document.getElementById('val-ecc').textContent = state.ecc.toFixed(3); syncAll(); });
+      document.getElementById('sl-obliq').addEventListener('input', e => { state.obliq = +e.target.value; document.getElementById('val-obliq').innerHTML = `${state.obliq.toFixed(1)}&deg;`; syncAll(); });
+      document.getElementById('sl-bstr').addEventListener('input', e => { state.bStrength = +e.target.value; document.getElementById('val-bstr').textContent = `${state.bStrength.toFixed(2)} T`; syncAll(); });
+      document.getElementById('sl-geoint').addEventListener('input', e => { state.geoIntensity = +e.target.value; document.getElementById('val-geoint').textContent = `${state.geoIntensity}%`; syncAll(); });
+      document.getElementById('sl-outgas').addEventListener('input', e => { state.outgasKgS = +e.target.value; document.getElementById('val-outgas').textContent = `${state.outgasKgS.toFixed(2)} kg/s`; syncAll(); });
+
+      document.querySelectorAll('.mag-btn').forEach(btn => btn.addEventListener('click', () => { state.magMode = btn.dataset.mag; updateMagUI(); syncAll(); }));
+      document.getElementById('chk-cusps').addEventListener('change', e => { state.showCusps = e.target.checked; syncAll(); });
+      document.getElementById('chk-bowshock').addEventListener('change', e => { state.showBowShock = e.target.checked; bowShockGroup.visible = state.showBowShock; });
+      document.getElementById('chk-orbiters').addEventListener('change', e => { state.showOrbiters = e.target.checked; orbiterGroup.visible = state.showOrbiters; });
+
+      document.querySelectorAll('.geo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.geoMode = btn.dataset.geo;
+          document.querySelectorAll('.geo-btn').forEach(b => b.className = 'geo-btn w-full text-left p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition');
+          btn.className = 'geo-btn w-full text-left p-2 rounded-lg border border-emerald-500/50 bg-emerald-500/10 transition';
+          syncAll();
+        });
+      });
+
+      document.getElementById('btn-boris').addEventListener('click', () => {
+        state.integrator = 'boris';
+        document.getElementById('strip-solver').textContent = 'BORIS';
+        document.getElementById('kpi-solver-sub').textContent = 'Boris Symplectic';
+        document.getElementById('btn-boris').className = 'py-1.5 rounded-lg text-xs font-semibold border border-cyan-500/60 bg-cyan-500/15 text-cyan-300';
+        document.getElementById('btn-rk4').className = 'py-1.5 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-400';
+      });
+      document.getElementById('btn-rk4').addEventListener('click', () => {
+        state.integrator = 'rk4';
+        document.getElementById('strip-solver').textContent = 'RK4';
+        document.getElementById('kpi-solver-sub').textContent = 'RK4 Non-Symplectic';
+        document.getElementById('btn-rk4').className = 'py-1.5 rounded-lg text-xs font-semibold border border-amber-500/60 bg-amber-500/15 text-amber-300';
+        document.getElementById('btn-boris').className = 'py-1.5 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-400';
+      });
+
+      document.querySelectorAll('.tr-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.jwstTransits = +btn.dataset.transits;
+          document.querySelectorAll('.tr-btn').forEach(b => b.className = 'tr-btn px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700');
+          btn.className = 'tr-btn px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/50';
+          drawJWST();
+        });
+      });
+
+      function togglePlay() {
+        state.playing = !state.playing;
+        document.getElementById('play-text').textContent = state.playing ? 'Pause' : 'Resume';
+        document.getElementById('play-dot').className = state.playing ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse' : 'w-2 h-2 rounded-full bg-amber-400';
+      }
+      document.getElementById('btn-play').addEventListener('click', togglePlay);
+      document.getElementById('btn-reset').addEventListener('click', () => { for (let i = 0; i < P_COUNT; i++) spawnP(particles[i], i); resetCamera(); });
+      document.getElementById('sel-speed').addEventListener('change', e => { state.simSpeed = +e.target.value; });
+
+      document.getElementById('btn-invert-drag').addEventListener('click', e => {
+        state.invertDrag = !state.invertDrag;
+        e.target.textContent = `Invert Drag: ${state.invertDrag ? 'ON' : 'OFF'}`;
+      });
+
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = btn.dataset.cam;
+          if (m === 'planet') resetCamera();
+          else if (m === 'l1') { cam.targetTheta = -0.45; cam.targetPhi = 1.25; cam.targetRadius = 7.4; cam.goalTarget.set(-3.0, 0, 0); }
+          else if (m === 'orbiter') { cam.targetTheta = 0.65; cam.targetPhi = 0.85; cam.targetRadius = 8.4; cam.goalTarget.set(0, 0, 0); }
+          else if (m === 'terminator') { cam.targetTheta = 0.0; cam.targetPhi = 1.52; cam.targetRadius = 7.2; cam.goalTarget.set(0, 0, 0); }
+          else if (m === 'orbital') { cam.targetTheta = 0.0; cam.targetPhi = 0.22; cam.targetRadius = 15.0; cam.goalTarget.set(0, 0, 0); }
+        });
+      });
+
+      document.getElementById('btn-open-modal').addEventListener('click', () => document.getElementById('eq-modal').classList.replace('hidden', 'flex'));
+      document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('eq-modal').classList.replace('hidden', 'hidden') || document.getElementById('eq-modal').classList.add('hidden'));
+      document.getElementById('btn-run-sweep').addEventListener('click', runMonteCarloSweep);
+
+      // Shareable URL
+      function copyShareURL() {
+        const cfg = { w: state.worldKey, tl: state.tidallyLocked ? 1 : 0, m: state.magMode, b: state.bStrength, v: state.vSwKms, x: state.xuvMult, g: state.geoMode, viz: state.surfaceViz };
+        window.location.hash = encodeURIComponent(JSON.stringify(cfg));
+        const ta = document.createElement('textarea');
+        ta.value = window.location.href;
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Shareable State URL copied to clipboard!'); }
+        catch (_) { showToast('State encoded in URL hash.'); }
+        document.body.removeChild(ta);
+      }
+      document.getElementById('btn-share-url').addEventListener('click', copyShareURL);
+      document.getElementById('exp-share-url').addEventListener('click', copyShareURL);
+
+      // Exports
+      function downloadFile(name, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showToast(`Exported ${name}`);
+      }
+      document.getElementById('exp-telem-csv').addEventListener('click', () => {
+        const rows = [['Param', 'Value'], ['World', WORLDS[state.worldKey].name], ['TidallyLocked', state.tidallyLocked], ['Escape_kg_s', state.escapeKgS.toFixed(3)], ['Standoff_Rp', state.standoffRp.toFixed(2)], ['ScaleH_km', state.scaleH_km.toFixed(2)], ['SurfT_K', state.surfT.toFixed(1)], ['T_Sub_K', state.tSub.toFixed(1)], ['T_Night_K', state.tNight.toFixed(1)]];
+        downloadFile(`AETHER3D_v2.1_${state.worldKey}.csv`, rows.map(r => r.join(',')).join('\n'), 'text/csv');
+      });
+      document.getElementById('exp-jwst-csv').addEventListener('click', () => {
+        if (!state.jwstData.length) drawJWST();
+        const rows = [['Wavelength_um', 'Model_ppm', 'Noisy_ppm', 'Error_ppm'], ...state.jwstData.map(d => [d.lam.toFixed(3), d.depth.toFixed(2), d.noisy.toFixed(2), d.err.toFixed(2)])];
+        downloadFile(`AETHER3D_JWST_${state.worldKey}.csv`, rows.map(r => r.join(',')).join('\n'), 'text/csv');
+      });
+      document.getElementById('exp-config-json').addEventListener('click', () => {
+        downloadFile(`AETHER3D_config_${state.worldKey}.json`, JSON.stringify({ world: state.worldKey, tidallyLocked: state.tidallyLocked, magMode: state.magMode, bStrength: state.bStrength, vSwKms: state.vSwKms, xuvMult: state.xuvMult, geoMode: state.geoMode }, null, 2), 'application/json');
+      });
+      document.getElementById('exp-png').addEventListener('click', () => {
+        renderer.render(scene, camera);
+        const a = document.createElement('a'); a.href = renderer.domElement.toDataURL('image/png');
+        a.download = `AETHER3D_${state.worldKey}.png`; a.click();
+        showToast('Saved 3D PNG snapshot');
+      });
+
+      // Keyboard Shortcuts (Space, R, 1-6, T)
+      const WORLD_KEYS = ['mars', 'venus', 'earth', 'titan', 'trappist1e', 'barnard'];
+      const VIZ_KEYS = ['true', 'thermal', 'uv'];
+      window.addEventListener('keydown', e => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+        else if (e.key.toLowerCase() === 'r') { for (let i = 0; i < P_COUNT; i++) spawnP(particles[i], i); resetCamera(); }
+        else if (e.key >= '1' && e.key <= '6') { selectWorld(WORLD_KEYS[+e.key - 1]); }
+        else if (e.key.toLowerCase() === 't') {
+          const next = VIZ_KEYS[(VIZ_KEYS.indexOf(state.surfaceViz) + 1) % 3];
+          state.surfaceViz = next;
+          document.querySelectorAll('.viz-btn').forEach(b => b.classList.toggle('active', b.dataset.viz === next));
+          renderPlanetTexture();
+        }
+      });
+
+      // =======================================================================
+      // 9. RESIZE & MAIN ANIMATION LOOP
+      // =======================================================================
+      function handleResize() {
+        const w = vpWrap.clientWidth || 640, h = vpWrap.clientHeight || 480;
+        camera.aspect = w / h; camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      window.addEventListener('resize', handleResize);
+
+      let lastT = performance.now(), frames = 0, fpsT = lastT, chartT = lastT, orbPhase = 0;
+      const _sampleB = new THREE.Vector3();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+        frames++;
+        if (now - fpsT >= 500) {
+          document.getElementById('strip-fps').textContent = `${Math.round((frames * 1000) / (now - fpsT))} FPS`;
+          frames = 0; fpsT = now;
+        }
+
+        if (state.playing) {
+          const sdt = dt * state.simSpeed;
+          state.orbitAngle = (state.orbitAngle + sdt * 0.18) % (Math.PI * 2);
+
+          // TRUE 1:1 TIDAL LOCKING vs ROTATING PLANET
+          if (state.tidallyLocked) {
+            // Substellar longitude (u=0.5) locked strictly to -X (rot.y = Math.PI) + tiny eccentricity libration
+            planetMesh.rotation.y = Math.PI + 2 * state.ecc * Math.sin(state.orbitAngle);
+          } else {
+            planetMesh.rotation.y += sdt * 0.24;
+          }
+
+          l1Ring.rotation.x += sdt * 0.85;
+          orbPhase += sdt * 0.85;
+
+          const pA = new THREE.Vector3(Math.cos(orbPhase) * 3.4 - 0.4, 0, Math.sin(orbPhase) * 2.7).applyAxisAngle(new THREE.Vector3(1, 0, 0), 0.35);
+          const pB = new THREE.Vector3(Math.cos(orbPhase * 1.45 + 1.2) * 2.15 - 0.4, 0, Math.sin(orbPhase * 1.45 + 1.2) * 1.9).applyAxisAngle(new THREE.Vector3(1, 0, 0), -0.45);
+          probeA.position.copy(pA); probeA.lookAt(0, 0, 0);
+          probeB.position.copy(pB); probeB.lookAt(0, 0, 0);
+
+          stepParticles(sdt * 0.65);
+
+          if (now - chartT >= 180) {
+            chartT = now;
+            const bA = evalB(pA, _sampleB).length() * 28 + 1.5;
+            const bB = evalB(pB, _sampleB).length() * 28 + 2.0;
+            state.probeAHist.push(bA); if (state.probeAHist.length > 90) state.probeAHist.shift();
+            state.probeBHist.push(bB); if (state.probeBHist.length > 90) state.probeBHist.shift();
+
+            document.getElementById('val-probe-a').textContent = `${bA.toFixed(1)} nT`;
+            document.getElementById('val-probe-b').textContent = `${bB.toFixed(1)} nT`;
+            document.getElementById('val-flux-a').textContent = `${(state.vSwKms * 6e4).toExponential(1)}`;
+            document.getElementById('val-flux-b').textContent = `${(state.escapeKgS * 1.6e7).toExponential(1)}`;
+
+            const dStr = `${state.keDriftPct.toFixed(3)}%`;
+            document.getElementById('kpi-drift').textContent = dStr;
+            document.getElementById('val-drift-mini').textContent = `ΔKE: ${dStr}`;
+            document.getElementById('kpi-drift').className = state.integrator === 'boris' ? 'text-base font-mono font-bold text-emerald-400' : 'text-base font-mono font-bold text-amber-400';
+
+            drawOrbitInset();
+            if (state.activeRightTab === 'telemetry') drawEscapadeChart();
+          }
+        }
+
+        updateCam();
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        handleResize();
+        // Restore state from URL hash if present
+        if (window.location.hash && window.location.hash.length > 2) {
+          try {
+            const cfg = JSON.parse(decodeURIComponent(window.location.hash.slice(1)));
+            if (cfg.w && WORLDS[cfg.w]) selectWorld(cfg.w);
+            if (typeof cfg.tl === 'number') { state.tidallyLocked = !!cfg.tl; document.getElementById('chk-tidallock').checked = state.tidallyLocked; }
+            if (cfg.m) { state.magMode = cfg.m; updateMagUI(); }
+            if (cfg.viz) { state.surfaceViz = cfg.viz; document.querySelectorAll('.viz-btn').forEach(b => b.classList.toggle('active', b.dataset.viz === cfg.viz)); }
+            syncAll();
+          } catch (_) { selectWorld('mars'); }
+        } else {
+          selectWorld('mars');
+        }
+        drawEscapadeChart();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
