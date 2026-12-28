@@ -16,30 +16,40 @@ R_EARTH = 6.371e6
 
 
 def _parker_mach_newton(rhs: float, supersonic: bool) -> float:
-    """Solve M^2 - ln(M^2) = rhs for Mach number M via safeguarded Newton-Raphson."""
+    """Solve y - ln(y) = rhs (where y = M^2) for Mach number M."""
     rhs_safe = max(1.0 + 1e-12, rhs)
-    # Initial guess on appropriate branch
-    y = math.sqrt(rhs_safe) if supersonic else max(1e-6, math.exp(-rhs_safe))
-    if supersonic:
-        y = max(1.0001, rhs_safe + math.log(max(rhs_safe, 1.1)))
-    else:
-        y = min(0.9999, math.exp(1.0 - rhs_safe))
+    if rhs_safe - 1.0 < 1e-10:
+        return 1.0
 
-    for _ in range(60):
-        f = y - math.log(max(y, 1e-300)) - rhs_safe
-        df = 1.0 - 1.0 / max(y, 1e-300)
-        if abs(df) < 1e-12:
+    def f(y: float) -> float:
+        return y - math.log(max(y, 1e-300)) - rhs_safe
+
+    if supersonic:
+        lo, hi = 1.0, max(2.0, rhs_safe + math.log(max(rhs_safe, 2.0)) + 2.0)
+        while f(hi) < 0.0:
+            hi *= 2.0
+    else:
+        lo, hi = math.exp(-min(rhs_safe, 650.0)), 1.0
+        while f(lo) < 0.0 and lo > 1e-300:
+            lo *= 0.5
+
+    # Safeguarded Newton-Raphson with bisection bracket
+    y = 0.5 * (lo + hi)
+    for _ in range(80):
+        val = f(y)
+        if abs(val) < 1e-12:
             break
-        step = f / df
-        y_new = y - step
-        if supersonic:
-            y_new = max(1.0 + 1e-10, y_new)
+        if (supersonic and val < 0.0) or (not supersonic and val > 0.0):
+            lo = y
         else:
-            y_new = min(1.0 - 1e-10, max(1e-300, y_new))
-        if abs(y_new - y) < 1e-11 * max(1.0, y):
-            y = y_new
-            break
-        y = y_new
+            hi = y
+        df = 1.0 - 1.0 / max(y, 1e-300)
+        if abs(df) > 1e-12:
+            y_new = y - val / df
+            if lo < y_new < hi:
+                y = y_new
+                continue
+        y = 0.5 * (lo + hi)
     return math.sqrt(max(y, 1e-300))
 
 
