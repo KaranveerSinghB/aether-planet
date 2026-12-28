@@ -1,0 +1,25 @@
+name,m_earth,r_earth,v_esc_kms,a_au,m_star_msun,age_gyr,cum_xuv_j_m2,final_oceans,final_o2_bar,final_co2_bar,final_dh_vsmow,dominant_regime,predicted_class,jwst_status,jwst_obs_class,scorecard_match
+Venus,0.815,0.949,10.37,0.723,1.0,4.5,1.435433409105511e+16,0.0,0.0,11.224,1.75,Hydrodynamic (EL),Secondary Atmosphere,Thick CO2 (92 bar),Atmosphere,Match
+Earth,1.0,1.0,11.19,1.0,1.0,4.5,7503426705083143.0,0.8847,9.317,0.056,1.09,Diffusion-Limited,Secondary Atmosphere,N2/O2/H2O Biosphere,Atmosphere,Match
+Mars,0.107,0.532,5.02,1.524,1.0,4.5,3230648514874498.0,0.0,16.529,0.686,600.0,Diffusion-Limited,Abiotic O2 / Desiccated,Thin CO2 (0.006 bar),Atmosphere,Match
+Titan,0.0225,0.404,2.64,9.537,1.0,4.5,82496605579036.53,0.1057,15.573,1.502,1.58,Diffusion-Limited,Secondary Atmosphere,Thick N2/CH4 (1.45 bar),Atmosphere,Match
+TRAPPIST-1 b,1.374,1.116,12.41,0.01154,0.0898,7.6,1.7368337211159985e+18,0.0,0.0,0.0,1.74,Hydrodynamic (RR),Bare Rock,JWST MIRI: Bare Rock,Bare Rock,Match
+TRAPPIST-1 c,1.308,1.097,12.21,0.0158,0.0898,7.6,9.265218938269952e+17,0.0,0.0,0.0,1.74,Hydrodynamic (RR),Bare Rock,JWST MIRI: Bare / Ultra-thin,Bare Rock,Match
+TRAPPIST-1 d,0.388,0.788,7.85,0.02227,0.0898,7.6,4.6636873294817146e+17,0.0,0.0,0.0,1.74,Hydrodynamic (RR),Bare Rock,JWST: No H2 Envelope,Bare Rock,Match
+TRAPPIST-1 e,0.692,0.92,9.7,0.02925,0.0898,7.6,2.7034486150920746e+17,0.0,0.0,0.0,1.82,Hydrodynamic (EL),Bare Rock,JWST HZ Secondary Candidate,Unknown,N/A
+TRAPPIST-1 f,1.039,1.045,11.15,0.03849,0.0898,7.6,1.5612557035019997e+17,0.0,0.0,0.038,1.84,Hydrodynamic (EL),Secondary Atmosphere,Outer HZ Candidate,Unknown,N/A
+TRAPPIST-1 g,1.321,1.129,12.1,0.04683,0.0898,7.6,1.0546820254439898e+17,0.0,0.0,0.114,1.85,Hydrodynamic (EL),Secondary Atmosphere,Outer HZ Candidate,Unknown,N/A
+TRAPPIST-1 h,0.326,0.755,7.35,0.06189,0.0898,7.6,6.0384975541924856e+16,0.0,0.0,0.0,1.79,Hydrodynamic (EL),Bare Rock,Cold Ice-Rich Candidate,Unknown,N/A
+GJ 486 b,3.0,1.305,16.96,0.0173,0.323,5.0,2.7612844836388787e+18,0.0,0.0,0.0,1.74,Hydrodynamic (RR),Bare Rock,JWST: Bare Rock / No Thick Atm,Bare Rock,Match
+GJ 1132 b,1.66,1.13,13.56,0.0153,0.181,5.0,2.9946341459969224e+18,0.0,0.0,0.0,1.74,Hydrodynamic (RR),Bare Rock,JWST NIRSpec: Bare Rock,Bare Rock,Match
+LHS 3844 b,2.25,1.303,14.7,0.00622,0.151,6.0,1.4489952571817146e+19,0.0,0.0,0.0,1.69,Hydrodynamic (RR),Bare Rock,Spitzer/JWST: Bare Rock,Bare Rock,Match
+GJ 367 b,0.633,0.699,10.64,0.0071,0.454,4.5,2.2134036740156813e+19,0.0,0.0,0.0,1.69,Hydrodynamic (RR),Bare Rock,JWST MIRI: Bare Iron Core,Bare Rock,Match
+L 98-59 b,0.4,0.85,7.67,0.0219,0.273,4.9,2.0585384016369823e+18,0.0,0.0,0.0,1.74,Hydrodynamic (RR),Bare Rock,JWST: Bare / Stripped,Bare Rock,Match
+L 98-59 c,2.22,1.385,14.16,0.0304,0.273,4.9,1.0683167447293902e+18,0.0,0.0,0.024,1.77,Hydrodynamic (RR),Bare Rock,JWST: No Clear H2 Atm,Bare Rock,Match
+L 98-59 d,1.94,1.521,12.63,0.0486,0.273,4.9,4.1799844316123603e+17,0.0,0.0,0.044,1.82,Hydrodynamic (RR),Bare Rock,JWST: Sulfur/Secondary Hint,Atmosphere,Mismatch
+LHS 1140 b,5.6,1.73,20.13,0.0946,0.184,5.0,7.656458746568442e+16,0.0,0.0,8.587,1.95,Hydrodynamic (EL),Secondary Atmosphere,JWST: N2/CO2 Ocean World Cand.,Atmosphere,Match
+Proxima Cen b,1.07,1.03,11.4,0.04856,0.122,4.85,1.771710599310479e+17,0.0,0.0,0.038,1.8,Hydrodynamic (EL),Secondary Atmosphere,Nearest HZ Exoplanet,Unknown,N/A
+TOI-700 d,1.25,1.073,12.07,0.1633,0.415,4.5,3.924353824675011e+16,0.0,0.0,0.161,1.79,Hydrodynamic (EL),Secondary Atmosphere,Quiet M2V HZ World,Unknown,N/A
+Kepler-186 f,1.44,1.17,12.41,0.432,0.544,4.0,8035450278357060.0,1.8825,7.3,0.06,1.04,Diffusion-Limited,Secondary Atmosphere,Outer HZ Earth-size,Unknown,N/A
+55 Cnc e,7.99,1.875,23.09,0.01544,0.905,8.0,2.1645195012285784e+19,0.0,0.0,0.0,1.69,Hydrodynamic (RR),Bare Rock,JWST: Secondary CO/CO2 Lava Atm,Atmosphere,Mismatch
+K2-18 b,8.63,2.61,20.34,0.1591,0.495,2.4,2.7987754035251724e+16,0.0,33.583,10.157,2.05,Hydrodynamic (EL),Volatile / Sub-Neptune,JWST: CH4 + CO2 in H2 Atm,Atmosphere,Match

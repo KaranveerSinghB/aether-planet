@@ -1,0 +1,63 @@
+{
+  "anchor_evolutions": {
+    "Venus": {
+      "final_oceans": 0.0,
+      "final_o2_bar": 0.0,
+      "final_co2_bar": 11.838,
+      "final_dh_vsmow": 1.75,
+      "dominant_regime": "Hydrodynamic (EL)",
+      "predicted_class": "Secondary Atmosphere"
+    },
+    "Earth": {
+      "final_oceans": 0.8853,
+      "final_o2_bar": 9.276,
+      "final_co2_bar": 0.056,
+      "final_dh_vsmow": 1.09,
+      "dominant_regime": "Diffusion-Limited",
+      "predicted_class": "Secondary Atmosphere"
+    },
+    "Mars": {
+      "final_oceans": 0.0,
+      "final_o2_bar": 16.533,
+      "final_co2_bar": 0.686,
+      "final_dh_vsmow": 600.0,
+      "dominant_regime": "Diffusion-Limited",
+      "predicted_class": "Abiotic O2 / Desiccated"
+    },
+    "TRAPPIST-1 e": {
+      "final_oceans": 0.0,
+      "final_o2_bar": 0.0,
+      "final_co2_bar": 0.0,
+      "final_dh_vsmow": 1.82,
+      "dominant_regime": "Hydrodynamic (EL)",
+      "predicted_class": "Bare Rock"
+    },
+    "Proxima Cen b": {
+      "final_oceans": 0.0,
+      "final_o2_bar": 0.0,
+      "final_co2_bar": 0.038,
+      "final_dh_vsmow": 1.8,
+      "dominant_regime": "Hydrodynamic (EL)",
+      "predicted_class": "Secondary Atmosphere"
+    }
+  },
+  "radius_valley": {
+    "stripped_fraction": 0.5158,
+    "valley_depth_ratio": 0.6422,
+    "n_super_earths": 425,
+    "n_valley": 219,
+    "n_sub_neptunes": 257
+  },
+  "jwst_scorecard": {
+    "total_worlds": 24,
+    "scored_worlds": 17,
+    "matched_worlds": 15,
+    "scorecard_accuracy_pct": 88.2
+  },
+  "figures": [
+    "/workspaces/aether-planet/figures/fig5_escape_regimes_map.png",
+    "/workspaces/aether-planet/figures/fig6_geological_evolution_4p5gyr.png",
+    "/workspaces/aether-planet/figures/fig7_fulton_radius_valley.png",
+    "/workspaces/aether-planet/figures/fig8_exoplanet_jwst_scorecard.png"
+  ]
+}
