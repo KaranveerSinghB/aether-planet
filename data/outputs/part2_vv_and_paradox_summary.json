@@ -1,0 +1,22 @@
+{
+  "m_crit_quiet_m_earth": 0.003,
+  "parker_wind": {
+    "sonic_radius_rp": 0.884,
+    "sound_speed_kms": 5.158,
+    "mdot_kg_s": 2500162.352194568,
+    "max_ode_residual": 1.7763568394002505e-15
+  },
+  "mcmc_retrieval": {
+    "acceptance_rate": 0.184,
+    "init_oceans_median": 0.3518,
+    "init_oceans_16_84": [
+      0.2025,
+      0.4993
+    ],
+    "eta_median": 0.1748,
+    "eta_16_84": [
+      0.0874,
+      0.2773
+    ]
+  }
+}
