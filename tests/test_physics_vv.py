@@ -59,7 +59,7 @@ def test_boris_exb_drift_exact():
 
 def test_parker_wind_sonic_point_regularity():
     """Verify transonic Parker wind crosses M=1 cleanly with negligible residual."""
-    res = solve_parker_wind(m_earth=0.692, r_earth=0.920, t_wind_k=3200.0)
+    res = solve_parker_wind(m_earth=0.692, r_earth=0.920, t_wind_k=1500.0)
     assert res["max_ode_residual"] < 1e-8, f"ODE residual too high: {res['max_ode_residual']}"
     assert res["mach"][0] < 1.0 and res["mach"][-1] > 1.0, "Wind must transition subsonic -> supersonic"
 
