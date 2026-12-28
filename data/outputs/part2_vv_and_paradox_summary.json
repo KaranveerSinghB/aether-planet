@@ -3,8 +3,8 @@
   "parker_wind": {
     "sonic_radius_rp": 1.887,
     "sound_speed_kms": 3.532,
-    "mdot_kg_s": 4.0041931157353248e-143,
-    "max_ode_residual": 683.2351948282409
+    "mdot_kg_s": 604496.3609515668,
+    "max_ode_residual": 9.676703882632864e-13
   },
   "mcmc_retrieval": {
     "acceptance_rate": 0.184,
