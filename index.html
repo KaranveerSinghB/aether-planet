@@ -249,7 +249,16 @@
               <div class="flex justify-between text-[11px]"><span class="text-slate-400">Axial Obliquity (Tilt)</span><span id="val-obliq" class="font-mono text-slate-200">25.2&deg;</span></div>
               <input id="sl-obliq" type="range" min="0" max="45" step="0.5" value="25.2" />
             </div>
+            <div class="space-y-1 pt-1 border-t border-slate-800/80">
+              <div class="flex justify-between text-[11px]"><span class="text-slate-400">Dust / Cloud Optical Depth (&tau;)</span><span id="val-dust" class="font-mono text-amber-300">0.20</span></div>
+              <input id="sl-dust" type="range" min="0" max="2.5" step="0.05" value="0.20" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]"><span class="text-slate-400">Terrain Elevation Contrast</span><span id="val-elev" class="font-mono text-cyan-300">1.0&times;</span></div>
+              <input id="sl-elev" type="range" min="0" max="2.0" step="0.1" value="1.0" />
+            </div>
           </div>
+          
         </section>
 
         <!-- LEFT TAB 2: MAGNETOSPHERE -->
@@ -780,6 +789,8 @@
         geoMode: 'natural',       // natural | co2 | pfc | nanorods | sulfate
         geoIntensity: 100,
         outgasKgS: 0.05,
+        dustTau: 0.20,
+        elevContrast: 1.0,
         integrator: 'boris',      // boris | rk4
         playing: true,
         simSpeed: 1.0,
@@ -1070,16 +1081,28 @@
             const lat = (y / h - 0.5) * Math.PI;
             for (let x = 0; x < w; x++) {
               const lon = (x / w - 0.5) * Math.PI * 2; // 0 at center (substellar -X when rot.y = PI)
-              let tempNorm;
+              const cosZen = Math.cos(lat) * Math.cos(lon);
+
+              // Base radiative-advective temperature using fRedist
+              let T;
               if (state.tidallyLocked) {
-                const cosZen = Math.cos(lat) * Math.cos(lon);
-                const T = cosZen > 0 ? state.tTerm + cosZen * (state.tSub - state.tTerm) : state.tTerm + cosZen * (state.tTerm - state.tNight);
-                tempNorm = (T - 80) / 360;
+                T = cosZen > 0
+                  ? state.tTerm + cosZen * (state.tSub - state.tTerm)
+                  : state.tTerm + cosZen * (state.tTerm - state.tNight);
               } else {
-                const T = state.surfT * (0.72 + 0.38 * Math.cos(lat));
-                tempNorm = (T - 80) / 360;
+                T = state.surfT * (0.72 + 0.38 * Math.cos(lat));
               }
-              const c = Math.max(0, Math.min(1, tempNorm));
+
+              // Procedural elevation field (-1 basin to +1 ridge) -> ~14 K cooling over high terrain
+              const elevNorm =
+                0.6 * Math.sin(lat * 3.1 + lon * 2.3) * Math.cos(lon * 1.7) +
+                0.4 * Math.sin(lat * 6.0 - lon * 4.0);
+              T -= elevNorm * 14.0 * state.elevContrast;
+
+              // Dust / cloud optical depth flattens the day-night swing
+              T += state.dustTau * (cosZen > 0 ? -6.0 : 11.0);
+
+              const c = Math.max(0, Math.min(1, (T - 80) / 360));
               const idx = (y * w + x) * 4;
               img.data[idx]     = Math.min(255, Math.round(c * 380));
               img.data[idx + 1] = Math.max(0, Math.min(255, Math.round((c - 0.32) * 380)));
@@ -1750,6 +1773,8 @@
       document.getElementById('sl-bstr').addEventListener('input', e => { state.bStrength = +e.target.value; document.getElementById('val-bstr').textContent = `${state.bStrength.toFixed(2)} T`; syncAll(); });
       document.getElementById('sl-geoint').addEventListener('input', e => { state.geoIntensity = +e.target.value; document.getElementById('val-geoint').textContent = `${state.geoIntensity}%`; syncAll(); });
       document.getElementById('sl-outgas').addEventListener('input', e => { state.outgasKgS = +e.target.value; document.getElementById('val-outgas').textContent = `${state.outgasKgS.toFixed(2)} kg/s`; syncAll(); });
+      document.getElementById('sl-dust').addEventListener('input', e => { state.dustTau = +e.target.value; document.getElementById('val-dust').textContent = state.dustTau.toFixed(2); renderPlanetTexture(); });
+      document.getElementById('sl-elev').addEventListener('input', e => { state.elevContrast = +e.target.value; document.getElementById('val-elev').innerHTML = `${state.elevContrast.toFixed(1)}&times;`; renderPlanetTexture(); });
 
       document.querySelectorAll('.mag-btn').forEach(btn => btn.addEventListener('click', () => { state.magMode = btn.dataset.mag; updateMagUI(); syncAll(); }));
       document.getElementById('chk-cusps').addEventListener('change', e => { state.showCusps = e.target.checked; syncAll(); });
@@ -1815,7 +1840,7 @@
       });
 
       document.getElementById('btn-open-modal').addEventListener('click', () => document.getElementById('eq-modal').classList.replace('hidden', 'flex'));
-      document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('eq-modal').classList.replace('hidden', 'hidden') || document.getElementById('eq-modal').classList.add('hidden'));
+      document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('eq-modal').classList.replace('flex', 'hidden'));
       document.getElementById('btn-run-sweep').addEventListener('click', runMonteCarloSweep);
 
       // Shareable URL
@@ -1841,7 +1866,7 @@
         showToast(`Exported ${name}`);
       }
       document.getElementById('exp-telem-csv').addEventListener('click', () => {
-        const rows = [['Param', 'Value'], ['World', WORLDS[state.worldKey].name], ['TidallyLocked', state.tidallyLocked], ['Escape_kg_s', state.escapeKgS.toFixed(3)], ['Standoff_Rp', state.standoffRp.toFixed(2)], ['ScaleH_km', state.scaleH_km.toFixed(2)], ['SurfT_K', state.surfT.toFixed(1)], ['T_Sub_K', state.tSub.toFixed(1)], ['T_Night_K', state.tNight.toFixed(1)]];
+        const rows = [['Param', 'Value'], ['World', WORLDS[state.worldKey].name], ['TidallyLocked', state.tidallyLocked], ['Escape_kg_s', state.escapeKgS.toFixed(3)], ['Standoff_Rp', state.standoffRp.toFixed(2)], ['ScaleH_km', state.scaleH_km.toFixed(2)], ['SurfT_K', state.surfT.toFixed(1)], ['T_Sub_K', state.tSub.toFixed(1)], ['T_Night_K', state.tNight.toFixed(1)], ['DustTau', state.dustTau.toFixed(2)], ['ElevContrast', state.elevContrast.toFixed(1)]];
         downloadFile(`AETHER3D_v2.1_${state.worldKey}.csv`, rows.map(r => r.join(',')).join('\n'), 'text/csv');
       });
       document.getElementById('exp-jwst-csv').addEventListener('click', () => {
@@ -1850,7 +1875,7 @@
         downloadFile(`AETHER3D_JWST_${state.worldKey}.csv`, rows.map(r => r.join(',')).join('\n'), 'text/csv');
       });
       document.getElementById('exp-config-json').addEventListener('click', () => {
-        downloadFile(`AETHER3D_config_${state.worldKey}.json`, JSON.stringify({ world: state.worldKey, tidallyLocked: state.tidallyLocked, magMode: state.magMode, bStrength: state.bStrength, vSwKms: state.vSwKms, xuvMult: state.xuvMult, geoMode: state.geoMode }, null, 2), 'application/json');
+        downloadFile(`AETHER3D_config_${state.worldKey}.json`, JSON.stringify({ world: state.worldKey, tidallyLocked: state.tidallyLocked, magMode: state.magMode, bStrength: state.bStrength, vSwKms: state.vSwKms, xuvMult: state.xuvMult, geoMode: state.geoMode, dustTau: state.dustTau, elevContrast: state.elevContrast }, null, 2), 'application/json');
       });
       document.getElementById('exp-png').addEventListener('click', () => {
         renderer.render(scene, camera);
