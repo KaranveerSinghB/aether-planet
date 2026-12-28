@@ -85,7 +85,7 @@ def main():
     plt.close(fig)
 
     # Fig 10: 1D Transonic Parker Wind & Bayesian MCMC Posterior
-    pw = solve_parker_wind(m_earth=0.692, r_earth=0.920, t_wind_k=3200.0)
+    pw = solve_parker_wind(m_earth=0.692, r_earth=0.920, t_wind_k=1500.0)
     mcmc = run_mcmc_retrieval()
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.6, 5.0), dpi=300)
